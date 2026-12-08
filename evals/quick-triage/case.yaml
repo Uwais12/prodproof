@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: quick-triage
+description: "Launch-blocker triage of the Tallybook fixture"
+tags: [triage, security]
+context:
+  scaffold_script: scaffold.sh

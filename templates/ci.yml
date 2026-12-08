@@ -1,0 +1,121 @@
+# Copied by the report phase to .github/workflows/prodproof.yml and adapted to the repo.
+# Adapt before committing:
+#   - package manager: this file assumes npm; switch install/cache/run commands if the repo uses pnpm, yarn or bun
+#   - script names: lint / typecheck / test are run with --if-present; rename to match package.json
+#   - default branch: replace `main` if the repo uses another name
+#   - env: list the names the app needs to build and boot; values come from repository secrets
+#   - port and start command: keep in sync with playwright.config.ts
+#
+# Every secret referenced here must be a TEST-MODE / non-production value:
+# Stripe sk_test_ and pk_test_, a Clerk development instance, a non-production
+# Supabase project or MongoDB database. Never put production keys in CI.
+
+name: prodproof
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: prodproof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      CI: "true"
+      BASE_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      # {{env_names}} — replace this block with the names from .prodproof/app-map.md
+      # "Env vars by environment". Names only; values live in repository secrets.
+      # Example for Supabase + Stripe:
+      # NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+      # NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.TEST_SUPABASE_ANON_KEY }}
+      # SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TEST_SUPABASE_SERVICE_ROLE_KEY }}
+      # STRIPE_SECRET_KEY: ${{ secrets.TEST_STRIPE_SECRET_KEY }}
+      # STRIPE_WEBHOOK_SECRET: ${{ secrets.TEST_STRIPE_WEBHOOK_SECRET }}
+      # Example for Clerk:
+      # NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.TEST_CLERK_PUBLISHABLE_KEY }}
+      # CLERK_SECRET_KEY: ${{ secrets.TEST_CLERK_SECRET_KEY }}
+      # Test users created for the Playwright auth setup:
+      # E2E_USER_A_EMAIL: ${{ secrets.E2E_USER_A_EMAIL }}
+      # E2E_USER_A_PASSWORD: ${{ secrets.E2E_USER_A_PASSWORD }}
+      # E2E_USER_B_EMAIL: ${{ secrets.E2E_USER_B_EMAIL }}
+      # E2E_USER_B_PASSWORD: ${{ secrets.E2E_USER_B_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Refuse live keys
+        # Fails fast if a production Stripe key was configured by mistake. Prints nothing about the value.
+        run: |
+          case "${STRIPE_SECRET_KEY:-}" in
+            sk_live_*|rk_live_*) echo "STRIPE_SECRET_KEY is a live key. Use a test-mode key in CI."; exit 1 ;;
+          esac
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        run: npm run typecheck --if-present
+
+      - name: Unit tests
+        run: npm test --if-present
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Start app
+        run: |
+          npm run start > app.log 2>&1 &
+          echo $! > app.pid
+
+      - name: Wait for app
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null "$BASE_URL"; then echo "app is up"; exit 0; fi
+            sleep 2
+          done
+          echo "app did not start within 120 s"; tail -n 100 app.log; exit 1
+
+      - name: Playwright
+        # playwright.config.ts has reuseExistingServer: true, so it uses the production build started above
+        # instead of starting a dev server.
+        run: npx playwright test
+
+      - name: Upload Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+            app.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Stop app
+        if: always()
+        run: |
+          if [ -f app.pid ]; then kill "$(cat app.pid)" 2>/dev/null || true; fi

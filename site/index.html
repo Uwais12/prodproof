@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prodproof</title>
+<meta name="claude:search" content="Landing and docs page for prodproof, an open-source Claude Code plugin that takes an AI-built web app to production-ready and proves it with tests and evidence. Shows a sample readiness receipt, the seven phases, what it checks for auth, database, payments and deploy, its safety guard, and how to install it. Warm off-white page with a green check brand, like a developer tool homepage or README site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a developer tool's homepage and docs, calm and exact
+   IDEA the page behaves like the READINESS.md receipt prodproof leaves in your repo
+   PICTURE a readiness receipt card: verdict, five areas with evidence, one finding flipped red to green
+   COLOUR the project's brand: warm canvas, ink, lime-to-emerald for pass, coral for fail
+   TYPE Inter 800/600 + JetBrains Mono for commands and evidence
+   LAYOUT laptop: title and install above, receipt wide beside the phase list; phone: title, receipt, install */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#101210);--panel:light-dark(#ffffff,#181b18);--sunk:light-dark(#efede8,#0b0d0b);--ink:light-dark(#111111,#f1f1ee);--muted:light-dark(#6f6c66,#a3a59f);--hair:light-dark(rgba(17,17,17,.10),rgba(255,255,255,.10));--pa:#b8f05a;--pb:#10b981;--pass:light-dark(#0b8a5e,#4ade9a);--fail:light-dark(#d4492b,#ff7a5c);--failbg:light-dark(#fdeee9,#2a1712);--passbg:light-dark(#e8f7ee,#122218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(40px,6vw,88px)}
+h1,h2,h3{line-height:1.08;letter-spacing:-.025em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5.2vw,58px);font-weight:800}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--muted);max-width:36em}
+.sec-head{display:grid;gap:12px;max-width:760px;margin-bottom:clamp(24px,3vw,40px)}
+.sec-head p{color:var(--muted);font-size:17px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--hair)}
+.nav .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.03em;text-decoration:none}
+.mark{width:26px;height:26px;flex:none}
+.links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.links a{text-decoration:none;color:var(--muted);font-size:15px;padding:10px 10px;border-radius:8px}
+.links a:hover,.links a:focus-visible{color:var(--ink);background:var(--hair);outline:none}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,4vw,64px);align-items:center}
+.hero-copy{display:grid;gap:22px}
+.install{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 18px;max-width:520px}
+.install code{flex:1;font-size:15px;white-space:nowrap;overflow-x:auto}
+.install code b{color:var(--pa);font-weight:500}
+.btn{appearance:none;border:0;border-radius:10px;font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;cursor:pointer}
+.btn-copy{background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg)}
+.btn-copy:hover,.btn-copy:focus-visible{background:color-mix(in srgb,var(--bg) 28%,transparent);outline:none}
+.cta{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:15px}
+.cta a{font-weight:600;text-decoration:none;border-bottom:2px solid var(--pb);padding-bottom:2px}
+.stackline{color:var(--muted);font-size:14.5px}
+
+/* receipt */
+.receipt{background:var(--panel);border:1px solid var(--hair);border-radius:22px;box-shadow:0 30px 70px rgba(17,17,17,.08),0 2px 6px rgba(17,17,17,.04);padding:clamp(20px,2.4vw,32px);display:grid;gap:18px}
+.rc-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.rc-file{font-size:13.5px;color:var(--muted)}
+.rc-title{font-size:clamp(24px,2.4vw,30px);font-weight:800;letter-spacing:-.03em;margin-top:4px}
+.verdict{background:linear-gradient(135deg,var(--pa),var(--pb));color:#0b2a1c;font-weight:800;letter-spacing:.06em;border-radius:12px;padding:10px 18px;font-size:18px;white-space:nowrap}
+.rows{display:grid}
+.row{display:grid;grid-template-columns:28px minmax(0,8.5em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--hair);font-size:15px}
+.row .nm{font-weight:600}
+.row .dt{color:var(--muted);font-size:13.5px}
+.row .ev{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ck{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--pa),var(--pb));display:grid;place-items:center}
+.ck svg{width:14px;height:14px}
+.finding{border-radius:14px;border:1px solid color-mix(in srgb,var(--pass) 35%,transparent);background:var(--passbg);padding:14px 16px;display:grid;gap:8px}
+.f-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.tag{font:600 12px "JetBrains Mono",monospace;letter-spacing:.04em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.tag.fail{color:var(--fail);background:var(--failbg)}
+.tag.pass{color:var(--pass);background:color-mix(in srgb,var(--pass) 14%,transparent)}
+.diff{font-size:13px;border-radius:9px;overflow:hidden;background:var(--panel);border:1px solid var(--hair)}
+.diff div{padding:4px 12px;white-space:pre;overflow-x:auto}
+.diff .m{background:var(--failbg);color:var(--fail)}
+.diff .p{background:color-mix(in srgb,var(--pass) 12%,transparent);color:var(--pass)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--hair);padding-top:16px}
+.stats b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:800;letter-spacing:-.04em;line-height:1.1}
+.stats span{color:var(--muted);font-size:13px}
+.sample{font-size:13px;color:var(--muted);margin-top:10px;text-align:right}
+@media (prefers-reduced-motion:no-preference){
+.receipt .row,.receipt .finding,.receipt .stats{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.receipt .row:nth-child(2){animation-delay:.08s}.receipt .row:nth-child(3){animation-delay:.16s}.receipt .row:nth-child(4){animation-delay:.24s}.receipt .row:nth-child(5){animation-delay:.32s}
+.receipt .finding{animation-delay:.42s}.receipt .stats{animation-delay:.52s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+}
+
+/* phases route */
+.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative}
+.route::before{content:"";position:absolute;left:3%;right:3%;top:21px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--pa),var(--pb))}
+.stop{position:relative;padding:0 10px;display:grid;gap:8px;align-content:start}
+.dot{width:46px;height:46px;border-radius:50%;background:var(--panel);border:4px solid var(--pb);display:grid;place-items:center;font:700 15px Inter,sans-serif;position:relative}
+.stop h3{font-size:17px;margin-top:6px}
+.stop p{font-size:14px;color:var(--muted)}
+.stop .cmd{font-size:12.5px;color:var(--ink);background:var(--sunk);border-radius:6px;padding:3px 7px;justify-self:start;white-space:nowrap}
+.done{font-size:13px;border-top:1px dashed var(--hair);padding-top:8px;margin-top:2px}
+.done b{font-weight:600}
+.checkpoint{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:15px;color:var(--muted)}
+.pill{background:var(--panel);border:1px solid var(--hair);border-radius:999px;padding:6px 14px;color:var(--ink);font-size:14px}
+
+/* checks table */
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--hair);border-radius:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:14px 18px;vertical-align:top;border-top:1px solid var(--hair)}
+thead th{border-top:0;font-size:13.5px;color:var(--muted);font-weight:600;background:var(--sunk)}
+td:first-child{font-weight:700;white-space:nowrap}
+td ul{margin:0;padding-left:18px}
+td li+li{margin-top:3px}
+td .mono{font-size:13px}
+
+/* proof */
+.proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.life{display:grid;gap:12px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:14px 16px}
+.step .tag{margin-top:2px}
+.step p{font-size:14.5px;color:var(--muted)}
+.step h3{font-size:16px;margin-bottom:2px}
+.points{display:grid;gap:18px}
+.points div{display:grid;gap:4px}
+.points p{color:var(--muted)}
+
+/* safety */
+.safe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.term{background:#0e100e;color:#e9ebe6;border-radius:16px;padding:18px 20px;font-size:13px;line-height:1.7;overflow-x:auto;white-space:pre;margin:0}
+.term .b{color:#ff8a6b;font-weight:600}.term .o{color:#7ee2a8}.term .w{color:#f3d36b}.term .d{color:#8f948b}
+.guard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:20px;padding:0;list-style:none;font-size:14.5px}
+.guard li{display:flex;gap:9px;align-items:baseline}
+.guard li::before{content:"";flex:none;width:9px;height:9px;border-radius:2px;background:var(--fail);transform:translateY(-1px)}
+
+/* scripts + commands */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.codebox{position:relative}
+.codebox pre{background:var(--panel);border:1px solid var(--hair);border-radius:16px;padding:18px 20px;font-size:13.5px;line-height:1.75;margin:0}
+.codebox pre .d{color:var(--muted)}
+.codebox .btn{position:absolute;top:10px;right:10px;background:var(--sunk);color:var(--ink);min-height:36px;font-size:13px}
+.status{background:var(--panel);border:1px solid var(--hair);border-radius:16px;padding:18px 20px;display:grid;gap:10px;font-size:15px}
+.status ul{margin:0;padding-left:18px;color:var(--muted)}
+
+/* footer */
+footer{border-top:1px solid var(--hair)}
+footer .wrap{display:flex;gap:16px 28px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-block:28px;font-size:14.5px;color:var(--muted)}
+footer .brand{color:var(--ink)}
+.closing{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:var(--ink);color:var(--bg);border-radius:24px;padding:clamp(24px,4vw,48px)}
+.closing p{color:color-mix(in srgb,var(--bg) 70%,transparent);margin-top:8px}
+.closing .install{background:color-mix(in srgb,var(--bg) 10%,transparent);color:var(--bg)}
+
+@media (max-width:980px){
+.route{grid-template-columns:minmax(0,1fr);gap:18px}
+.route::before{left:21px;right:auto;top:10px;bottom:10px;width:4px;height:auto;background:linear-gradient(180deg,var(--pa),var(--pb))}
+.stop{grid-template-columns:46px minmax(0,1fr);column-gap:16px;padding:0}
+.stop .dot{grid-row:span 5}
+.stop h3{margin-top:10px}
+}
+@media (max-width:860px){.hero,.proof,.safe,.two{grid-template-columns:minmax(0,1fr)}.closing{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+.links{display:none}
+.row{grid-template-columns:24px minmax(0,1fr) auto}.row .dt{grid-column:2/4;grid-row:2}
+.guard{grid-template-columns:minmax(0,1fr)}
+table{font-size:14px}thead{display:none}tr{display:grid;padding:12px 16px;border-top:1px solid var(--hair)}tr:first-child{border-top:0}td{border:0;padding:3px 0}td:first-child{font-size:16px}
+.install code{font-size:13.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8f05a"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#mg)"/><path d="M19 33 L28 42 L45 23" fill="none" stroke="#0b2a1c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>prodproof</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#how">How it works</a><a href="#checks">What it checks</a><a href="#proof">Proof</a><a href="#safety">Safety</a><a href="#install">Install</a><a href="https://github.com/Uwais12/prodproof">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="band">
+  <div class="wrap hero">
+    <div class="hero-copy">
+      <h1>Prove your app is ready for real users.</h1>
+      <p class="lede">You built it fast with AI. prodproof is a Claude Code plugin that reads the whole app, writes the tests, attacks it the way a stranger would, fixes what breaks, and leaves a readiness report where every line has evidence behind it.</p>
+      <div class="install" aria-label="Install command">
+        <code id="cmd1"><b>/plugin</b> install prodproof@prodproof</code>
+        <button class="btn btn-copy" data-copy="/plugin marketplace add Uwais12/prodproof&#10;/plugin install prodproof@prodproof" type="button">Copy</button>
+      </div>
+      <div class="cta"><a href="#how">See how it works</a><a href="#safety">What it will never do</a></div>
+      <p class="stackline">Built for Next.js on Vercel with Supabase or MongoDB, Clerk, Supabase Auth or NextAuth, and Stripe. Open source, MIT.</p>
+    </div>
+
+    <div>
+      <article class="receipt" aria-label="Example readiness report">
+        <div class="rc-top">
+          <div><div class="rc-file mono">.prodproof/READINESS.md</div><div class="rc-title">tallybook is ready to ship</div></div>
+          <div class="verdict">SHIP</div>
+        </div>
+        <div class="rows">
+          <div class="row"><span class="ck"><svg viewBox="0 0 14 14"><path d="M3 7.4 5.8 10 11 4.4" fill="none" stroke="#0b2a1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="nm">Auth</span><span class="dt">18 flows, sessions, redirects</span><span class="ev mono">e2e/A*.spec.ts</span></div>
+          <div class="row"><span class="ck"><svg viewBox="0 0 14 14"><path d="M3 7.4 5.8 10 11 4.4" fill="none" stroke="#0b2a1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="nm">Database</span><span class="dt">Row-level security proven on 12 of 12 tables</span><span class="ev mono">probe-rls</span></div>
+          <div class="row"><span class="ck"><svg viewBox="0 0 14 14"><path d="M3 7.4 5.8 10 11 4.4" fill="none" stroke="#0b2a1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="nm">Payments</span><span class="dt">6 subscription states, signed webhooks</span><span class="ev mono">stripe trigger</span></div>
+          <div class="row"><span class="ck"><svg viewBox="0 0 14 14"><path d="M3 7.4 5.8 10 11 4.4" fill="none" stroke="#0b2a1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="nm">Deploy</span><span class="dt">Preview apart from prod, no leaked secrets</span><span class="ev mono">verify-keys</span></div>
+          <div class="row"><span class="ck"><svg viewBox="0 0 14 14"><path d="M3 7.4 5.8 10 11 4.4" fill="none" stroke="#0b2a1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="nm">SEO</span><span class="dt">Metadata, sitemap, Lighthouse 96</span><span class="ev mono">seo-report.md</span></div>
+        </div>
+        <div class="finding">
+          <div class="f-head"><span class="tag fail">was CRITICAL</span><span class="tag pass">FIXED</span><b>User B could read User A's invoices</b></div>
+          <div class="diff mono"><div class="m">-  using (true);</div><div class="p">+  using (auth.uid() = user_id);</div></div>
+          <div class="f-head mono" style="font-size:12.5px;color:var(--muted)">red.txt: 200, 3 rows &nbsp;→&nbsp; green.txt: 0 rows, test kept</div>
+        </div>
+        <div class="stats"><div><b>142</b><span>tests added</span></div><div><b>9</b><span>fixes, each proven</span></div><div><b>3</b><span>steps left for you</span></div></div>
+      </article>
+      <p class="sample">Example report on the bundled sample app; numbers are illustrative.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how" style="background:var(--panel);border-block:1px solid var(--hair)">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Seven phases. None can be marked done until it is.</h2>
+      <p>Each phase writes files into <code>.prodproof/</code> and has a checklist a script enforces. If the work isn't there, the session is sent back to finish it. Run them all with <code>/prodproof:run</code>, or one at a time.</p>
+    </div>
+    <div class="route" id="route"></div>
+    <div class="checkpoint">It stops to ask you twice: <span class="pill">after the map: is this list of use cases right?</span><span class="pill">before fixing: which findings should it fix?</span></div>
+  </div>
+</section>
+
+<section class="band" id="checks">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>What it checks, and how it checks it</h2>
+      <p>Probing beats linting. A suspicion only becomes a finding once the request has been sent, the event forged or the clock advanced, and the result saved.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Area</th><th>What it tries</th><th>Typical fix it proposes</th></tr></thead>
+        <tbody id="checksBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="proof" style="background:var(--panel);border-block:1px solid var(--hair)">
+  <div class="wrap proof">
+    <div>
+      <div class="sec-head">
+        <h2>Every finding has to survive being doubted</h2>
+        <p>The agent that finds a problem never gets to confirm it, and the agent that fixes it never gets to grade the fix.</p>
+      </div>
+      <div class="life">
+        <div class="step"><span class="tag fail">candidate</span><div><h3>Found by an auditor</h3><p>One auditor per area attacks the local copy and saves what came back: the request, the response, the leaked rows.</p></div></div>
+        <div class="step"><span class="tag fail">open</span><div><h3>Reproduced by a verifier</h3><p>A second agent starts from scratch and tries to reproduce it. If it can't, the finding is withdrawn. No evidence file, no finding.</p></div></div>
+        <div class="step"><span class="tag pass">fixed</span><div><h3>Fixed with receipts</h3><p>A failing test first (<code>red.txt</code>), then the root-cause fix, then the passing test (<code>green.txt</code>), then an independent review. The test stays in your repo.</p></div></div>
+      </div>
+    </div>
+    <div class="points">
+      <div><h3>Tests you keep</h3><p>Plain Playwright and unit tests, one per use case, with the case's id in the test name. They run in CI without any AI.</p></div>
+      <div><h3>State machines, not just pages</h3><p>It finds the states hiding in your code, like a subscription going from active to past due, and tests every legal and illegal move between them.</p></div>
+      <div><h3>User A against user B</h3><p>Every user-scoped route and server action is tried as the wrong user, with rows seeded so that "can't see it" means something.</p></div>
+      <div><h3>Fix the class, not the instance</h3><p>One open redirect means every redirect gets checked. Recurring problems leave a permanent test behind, so they can't come back.</p></div>
+      <div><h3>Honest about trade-offs</h3><p>Some risks are the price of a cheap plan. Those are reported as accepted risks with a mitigation, not dressed up as failures.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="safety">
+  <div class="wrap safe">
+    <div>
+      <div class="sec-head">
+        <h2>Safe to point at an app with real keys nearby</h2>
+        <p>Before anything runs, it checks your env files. It refuses to start on live payment keys, production auth keys, secrets the browser can see, or secrets committed to git. It never prints a key.</p>
+      </div>
+      <ul class="guard" aria-label="Commands the guard blocks during a run">
+        <li>Force-pushing, or pushing to main</li><li>git reset --hard and git clean</li>
+        <li>vercel --prod and env changes</li><li>Resetting a remote database</li>
+        <li>Dropping or emptying tables</li><li>Stripe live mode</li>
+        <li>Writes or tests against your production domain</li><li>rm -rf on the project, .git or env files</li>
+      </ul>
+      <p style="margin-top:20px;color:var(--muted)">Work happens on a branch and ends in a pull request. Rotating a key or changing a dashboard setting is written into <code>MANUAL.md</code> for you to do, never done for you.</p>
+    </div>
+    <pre class="term" aria-label="Example output of verify-keys"><span class="d">$ node scripts/verify-keys.mjs --live</span>
+Checked .env.local
+
+<span class="o">ok   </span>  NEXT_PUBLIC_SUPABASE_ANON_KEY
+       Supabase anon key (public by design)
+<span class="b">BLOCK</span>  NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY
+       Service-role key under a public prefix,
+       shipped to every browser. Rename it,
+       rotate it, use it only on the server.
+<span class="o">ok   </span>  STRIPE_SECRET_KEY   <span class="d">[sk_test_…(107 chars)]</span>
+       live check: accepted by Stripe (test mode)
+<span class="w">warn </span>  .env.local is not in .gitignore
+
+<span class="b">NOT safe to test: 1 blocked.</span></pre>
+  </div>
+</section>
+
+<section class="band" id="install" style="background:var(--panel);border-block:1px solid var(--hair)">
+  <div class="wrap two">
+    <div>
+      <div class="sec-head"><h2>Install and run</h2><p>Needs Claude Code and Node 20 or newer. No other dependencies.</p></div>
+      <div class="codebox"><pre><span class="d"># in Claude Code</span>
+/plugin marketplace add Uwais12/prodproof
+/plugin install prodproof@prodproof
+
+<span class="d"># then, in your app's folder</span>
+/prodproof:quick     <span class="d"># 15-minute check, changes nothing</span>
+/prodproof:run       <span class="d"># the full run, phase by phase</span></pre><button class="btn" type="button" data-copy="/plugin marketplace add Uwais12/prodproof&#10;/plugin install prodproof@prodproof">Copy</button></div>
+    </div>
+    <div>
+      <div class="sec-head"><h2>The scripts work on their own</h2><p>Single Node files with <code>--help</code> and <code>--json</code>. Useful in CI, no Claude required.</p></div>
+      <div class="codebox"><pre>node scripts/detect-stack.mjs
+node scripts/verify-keys.mjs --live
+node scripts/scan-bundle.mjs
+node scripts/probe-rls.mjs
+node scripts/probe-webhook.mjs --url http://localhost:3000/api/stripe/webhook
+node scripts/probe-headers.mjs --url http://localhost:3000</pre><button class="btn" type="button" data-copy="node scripts/detect-stack.mjs&#10;node scripts/verify-keys.mjs --live&#10;node scripts/scan-bundle.mjs&#10;node scripts/probe-rls.mjs">Copy</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap" style="display:grid;gap:clamp(24px,4vw,48px)">
+    <div class="two">
+      <div class="sec-head" style="margin:0"><h2>Where it stands</h2><p>Version 0.1. The scripts, hooks and phase checklists are tested. The skills have not yet been measured, and nothing here claims they have.</p></div>
+      <div class="status">
+        <div><b>Done</b><ul><li>32 tests over the scripts and hooks</li><li>A sample app with 14 planted bugs and an answer key</li><li>Five eval cases that also run without the plugin, to measure the difference</li></ul></div>
+        <div><b>Next</b><ul><li>Publish eval results</li><li>A probe script for MongoDB</li><li>Codex and Cursor support</li></ul></div>
+      </div>
+    </div>
+    <div class="closing">
+      <div><h2>It works on your machine. Find out if it works for strangers.</h2><p>Not a penetration test, a compliance audit or legal advice. A careful second pair of eyes that shows its work.</p></div>
+      <div class="install" style="max-width:none"><code>/prodproof:quick</code><button class="btn btn-copy" type="button" data-copy="/prodproof:quick">Copy</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="url(#mg)"/><path d="M19 33 L28 42 L45 23" fill="none" stroke="#0b2a1c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>prodproof</a>
+    <span>MIT licence · <a href="https://github.com/Uwais12/prodproof">GitHub</a> · <a href="https://github.com/Uwais12/prodproof/blob/main/docs/ARCHITECTURE.md">Architecture</a> · <a href="https://github.com/Uwais12/prodproof/blob/main/CONTRIBUTING.md">Contributing</a></span>
+  </div>
+</footer>
+
+<script>
+{
+  const PHASES = [
+    ["Setup", "setup", "Detects the stack, verifies your keys are test keys, picks a local or preview target, makes a branch.", "no blocked keys, not on main"],
+    ["Map", "map", "Every route, action, table and webhook. A numbered list of use cases and the state machines behind them.", "each case says what the UI and database should show"],
+    ["Test", "test", "Playwright and unit tests per use case, edge cases, user A against user B, failure injection.", "every case has a test; every red test is explained"],
+    ["Audit", "audit", "One auditor per area attacks the copy. A verifier reproduces each finding or withdraws it.", "every finding has evidence on disk"],
+    ["Fix", "fix", "One finding at a time, riskiest first: failing test, root cause, passing test, review.", "red and green proof for each; suite passes"],
+    ["Grow", "grow", "SEO fixes and market research: competitors, pricing, the gaps people complain about.", "every claim has a source"],
+    ["Report", "report", "READINESS.md with a verdict, a CI workflow, and a pull request for you to review.", "SHIP, FIX THEN SHIP or HOLD written"],
+  ];
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  document.getElementById("route").innerHTML = PHASES.map(([t, id, what, done], i) =>
+    `<div class="stop"><span class="dot">${i + 1}</span><h3>${esc(t)}</h3><code class="cmd">/prodproof:${id}</code><p>${esc(what)}</p><p class="done"><b>Done when</b> ${esc(done)}</p></div>`).join("");
+
+  const CHECKS = [
+    ["Auth", ["Route handlers and server actions with no session check", "Every user-scoped request repeated as the wrong user", "Open redirects with <span class='mono'>//</span>, <span class='mono'>/\\</span> and encoded payloads", "Forgeable cookies, unverified email takeover, missing rate limits"], "Check the session inside each action, scope every query by the server-side user id, validate redirect targets"],
+    ["Database", ["Supabase tables read and written with only the public key", "User B reading user A's rows, with real foreign rows seeded", "Service-role keys reachable from the browser", "Mongo operator injection and unscoped queries"], "Owner-scoped row-level security policies, column grants for secrets, server-only clients"],
+    ["Payments", ["Unsigned, forged and replayed webhooks", "Prices or amounts taken from the browser", "Access granted on the success page instead of the webhook", "Every subscription state with test clocks, duplicate and out-of-order events"], "Verify on the raw body, server-side price list, idempotency by event id, handle past due and unpaid"],
+    ["Deploy", ["Live keys, secrets under public prefixes, secrets in git history", "Preview deployments pointed at production data", "Crons callable without their secret", "Builds that crash without secrets"], "Per-environment keys, a cron secret that fails closed, lazy clients, env validation at start-up"],
+    ["Platform", ["Security headers and cookie flags", "Known-vulnerable dependencies, cross-user cache leaks", "Error pages, monitoring, backups, legal pages"], "Header config, upgrades, private caching for personal pages, drafts flagged as not legal advice"],
+    ["SEO", ["Metadata, canonical URLs, Open Graph images", "Sitemap, robots, private and preview pages indexed", "Core Web Vitals on the key journeys"], "Per-route metadata, noindex where it belongs, fixes measured before and after"],
+  ];
+  document.getElementById("checksBody").innerHTML = CHECKS.map(([a, tries, fix]) =>
+    `<tr><td>${a}</td><td><ul>${tries.map((t) => `<li>${t}</li>`).join("")}</ul></td><td>${fix}</td></tr>`).join("");
+
+  for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", async () => {
+    const old = b.textContent;
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
+    catch { b.textContent = "Select and copy"; }
+    setTimeout(() => (b.textContent = old), 1600);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finding-quality
+description: "Every reported issue is located, has a failure scenario and a fix, and nothing is claimed verified without evidence"
+tags: [audit, quality]
+context:
+  scaffold_script: scaffold.sh

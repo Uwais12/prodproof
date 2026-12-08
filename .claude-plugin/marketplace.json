@@ -1,0 +1,14 @@
+{
+  "name": "prodproof",
+  "owner": {
+    "name": "Uwais Ishaq"
+  },
+  "plugins": [
+    {
+      "name": "prodproof",
+      "source": "./",
+      "description": "Takes a vibe-coded web app to production-ready, with proof."
+    }
+  ],
+  "description": "prodproof: take a vibe-coded web app to production-ready, with proof."
+}

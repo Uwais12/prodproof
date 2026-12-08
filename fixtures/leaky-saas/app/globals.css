@@ -1,0 +1,30 @@
+:root {
+  --ink: #14213d;
+  --paper: #fdfcf8;
+  --accent: #2a9d8f;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td,
+th {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e5e5e5;
+}

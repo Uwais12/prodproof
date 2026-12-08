@@ -1,0 +1,83 @@
+---
+name: quick
+description: 15-minute production-readiness triage of an existing web app (Next.js with Supabase or MongoDB, Clerk / Supabase Auth / NextAuth, Stripe). Detects the stack, checks keys without printing them, scans the client bundle for secrets, probes security headers and Supabase row-level security, runs npm audit and reads the ten riskiest places in the code, then prints a short table. Generates no tests and changes no app code. Use when the user wants a fast health check, asks "is this safe to launch?", or wants to see what a full prodproof run would find before committing to it.
+---
+
+# Quick - 15-minute triage
+
+## Goal
+
+A short, honest table of the most likely launch blockers, in about fifteen minutes. This is triage: it does not write tests, fix anything, or change phase state. The only file written is `.prodproof/quick-report.md`.
+
+## Before you start
+
+Run from the app's root. Do not run `contract.mjs begin`; this skill is outside the phase pipeline. Read `AGENTS.md` / `CLAUDE.md` if present. Never read env file values; use key names and the script reports.
+
+## Steps
+
+Run the mechanical checks first (1-6 are independent; run them in parallel where you can).
+
+1. **Stack.**
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/detect-stack.mjs" --json
+   ```
+2. **Keys.**
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-keys.mjs" --json
+   ```
+   Any `block` item (live key in a local env file, secret under `NEXT_PUBLIC_*`, secret tracked by git) goes to the top of the table.
+3. **Client bundle.** Build if there is no `.next` directory and the build is quick; otherwise scan what exists and say so.
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/scan-bundle.mjs" --json
+   ```
+4. **Headers.** Against a local or preview URL if one is running; a production URL is acceptable here only because this probe sends GET requests and nothing else.
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/probe-headers.mjs" --url <url> --json
+   ```
+5. **Row-level security** (only if `db` includes `supabase`, and only against a local stack or a test project the user names with `--allow-remote`; never production).
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/probe-rls.mjs" --json
+   ```
+   Empty tables come back `inconclusive`; report them as "not proven", never "pass".
+6. **Dependencies.**
+   ```bash
+   npm audit --json
+   ```
+   Use the repo's package manager equivalent (`pnpm audit`, `yarn npm audit`). Report counts by severity and the top advisories that have a fix available. Do not rely on a remembered list of CVEs.
+
+7. **Top-10 static reads.** Open the code, not just grep hits, for each that applies:
+   1. Stripe webhook route: raw body + signature verification before any use of the event.
+   2. Every file with `"use server"`: each exported action checks the user and scopes by owner.
+   3. Route handlers under `app/api/**/route.ts`: same check; note any protected only by middleware.
+   4. Middleware / proxy: what it matches, and whether anything relies on it alone.
+   5. Supabase: tables without `enable row level security`; policies with `using (true)`; service-role client used in user-facing code.
+   6. MongoDB: queries built from request bodies without validation; queries not scoped by user id.
+   7. Checkout creation: price or amount taken from the client.
+   8. Entitlement: where "is paid" is decided, and whether `past_due` / `canceled` lose access.
+   9. Redirects that use a `next` / `redirect` / `returnTo` parameter without validation.
+   10. Cron routes and admin routes: secret or role check that fails closed.
+
+8. **Write `.prodproof/quick-report.md` and print the same table.**
+   ```markdown
+   # Quick triage - <app> - <date>
+   Target probed: <url or "static only">
+
+   | # | Area | Result | What was seen | Where |
+   |---|------|--------|---------------|-------|
+   | 1 | Keys | blocker / risk / ok / not checked | one line | file:line or key name |
+
+   ## Not checked
+   <what a full run adds: tests per use case, A-vs-B probes, Stripe lifecycle, fixes with evidence>
+   ```
+   Results are `blocker`, `risk`, `ok`, `not checked`. At most 15 rows, worst first.
+
+## Done when
+
+The table is printed and saved. Finish by stating plainly that static reads are suspicions until reproduced, and that `/prodproof:run` runs the full pipeline with proof.
+
+## Rules that matter here
+
+- Write nothing except `.prodproof/quick-report.md`. No test files, no fixes, no `findings.jsonl`, no `--write` flags.
+- Never print a secret value; name the key.
+- No write requests to any deployed URL. Probes that write (`probe-rls.mjs --write-probes`, `probe-webhook.mjs`) are local only and are not part of quick.
+- Say "not checked" when you did not check. Do not turn an unread area into "ok".

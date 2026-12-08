@@ -1,0 +1,29 @@
+{
+  "name": "prodproof",
+  "version": "0.1.0",
+  "description": "Takes a vibe-coded web app to production-ready, with proof: maps every use case, writes and runs the tests, probes auth, database, payments and deploy the way a stranger would, fixes what breaks, and leaves a readiness receipt.",
+  "author": {
+    "name": "Uwais Ishaq"
+  },
+  "license": "MIT",
+  "keywords": [
+    "production-readiness",
+    "testing",
+    "playwright",
+    "security",
+    "supabase",
+    "stripe",
+    "nextjs",
+    "vercel"
+  ],
+  "network": {
+    "hosts": [
+      "api.stripe.com",
+      "api.clerk.com",
+      "api.openai.com",
+      "api.anthropic.com",
+      "api.resend.com",
+      "*.supabase.co"
+    ]
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One line of findings.jsonl",
+  "type": "object",
+  "required": [
+    "id",
+    "surface",
+    "severity",
+    "status",
+    "title",
+    "location",
+    "scenario"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^F-[0-9]{3,}$"
+    },
+    "surface": {
+      "enum": [
+        "auth",
+        "database",
+        "payments",
+        "deploy",
+        "platform",
+        "performance",
+        "seo"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "important",
+        "minor",
+        "accepted-risk"
+      ]
+    },
+    "status": {
+      "enum": [
+        "candidate",
+        "open",
+        "withdrawn",
+        "fixed",
+        "accepted",
+        "manual"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "location": {
+      "type": "string",
+      "minLength": 1,
+      "description": "file:line, URL or dashboard setting"
+    },
+    "scenario": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One concrete failure: who does what, and what happens."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "fix": {
+      "type": "string",
+      "minLength": 1
+    },
+    "useCase": {
+      "type": "string",
+      "minLength": 1
+    },
+    "class": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

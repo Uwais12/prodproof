@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: rls-audit
+description: "Database surface only: RLS, service-role use, cross-user data access"
+tags: [audit, database]
+context:
+  scaffold_script: scaffold.sh

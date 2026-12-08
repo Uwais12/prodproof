@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+!fixtures/**/.env.local.fixture
+evals/results/
+video/**/renders/
+video/**/.hyperframes/
+video/**/node_modules/
+video/**/.unused/
+
+# launch video work (drafts, music with an unverified licence): kept locally, not in the repo
+video/
