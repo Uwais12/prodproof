@@ -44,6 +44,8 @@ Phase ids used everywhere: `setup`, `map`, `test`, `audit`, `fix`, `grow`, `repo
 | `stack.json` | `detect-stack.mjs` | see below |
 | `target.json` | setup skill | `{ "baseUrl": "http://localhost:3000", "start": "npm run dev", "kind": "local"|"preview", "envFile": ".env.local", "productionHosts": ["acme.com"] }` (the guard refuses writes, tests and probes against `productionHosts`) |
 | `keys.json` | `verify-keys.mjs` | report, never contains secret values |
+| `quick.json` | `quick.mjs` | results of the mechanical quick checks |
+| `report.html` | `report.mjs` | the results page shown to the person (git-ignored) |
 | `app-map.md` | map skill | from `templates/app-map.md` |
 | `use-cases.json` | map skill | `schemas/use-cases.schema.json` |
 | `state-machines.json` | map skill | `schemas/state-machines.schema.json` |
@@ -103,6 +105,8 @@ Test files carry the id in the test title: `test("D2 user B cannot read user A's
 | `probe-webhook.mjs --url <local webhook url> [--secret whsec_…]` | Stripe webhook checks: sends harmless events of type `prodproof.probe`: unsigned → must 4xx; wrong signature → must 4xx; with `--secret`: stale timestamp → must 4xx, correctly signed → must 2xx. Duplicate and out-of-order delivery of real events is tested by the agent with `stripe trigger`, asserting database state. Local URLs only unless `--allow-remote`. |
 | `probe-headers.mjs --url <url>` | Security headers, cookies flags, `robots`/`sitemap`, `x-powered-by`, source-map exposure. |
 | `scan-bundle.mjs [--build-dir <dir>]` | Finds the client build (Next, Vite, Remix, Nuxt, SvelteKit, Astro) and greps it + public-prefixed env names for secret-shaped strings (never prints the value). |
+| `quick.mjs [--url <url>] [--open] [--no-audit]` | The mechanical quick check in one command: stack, keys, bundle secrets, Supabase rules as written in the migrations, `npm audit`, and headers with `--url`. Writes `stack.json`, `keys.json`, `quick.json` (`{ checks: [{ area, status: pass|fail|warn|skip, name, detail, where }] }`) and the report. Exit 1 when it finds problems. |
+| `report.mjs [--open]` | Renders `.prodproof/report.html` from every artifact so far (keys, quick checks, findings, audit coverage, use-case tests, verdict): problems, things to check, fixes, passes, and areas not checked. `--open` shows it in the browser (skipped when `CI` or `PRODPROOF_NO_OPEN` is set). |
 | `hooks/guard.mjs` | PreToolUse(Bash): blocks destructive / production-touching commands. |
 | `hooks/session-start.mjs` | SessionStart: prints current phase, unmet contract items, open findings. |
 | `hooks/stop-contract.mjs` | Stop: while a phase is active and its contract is unmet, blocks the stop once with the missing items. |

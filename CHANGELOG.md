@@ -6,6 +6,7 @@
 - New audit references: `any-stack.md` and `firebase.md`.
 - Key and bundle checks understand `VITE_`, `PUBLIC_`, `NUXT_PUBLIC_`, `EXPO_PUBLIC_`, `REACT_APP_` and other build outputs.
 - README diagrams, example report, `AGENTS.md`.
+- Results page: `report.mjs` renders `.prodproof/report.html` and opens it; `quick.mjs` runs the mechanical quick check in one command.
 - `RUN.md`: any coding agent can fetch and run prodproof from one sentence.
 
 ## 0.1.0

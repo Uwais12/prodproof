@@ -45,7 +45,8 @@ For each phase in order:
    node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" done <phase>
    ```
    `check` exits 1 and lists what is missing. Do the missing work; do not edit artifacts just to satisfy the check. `done` is refused while the contract is unmet.
-3. Tell the user in two or three lines what the phase found, then move on.
+3. Refresh the results page (no browser pop-up mid-run): `node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs"`. It always reflects the run so far; open it for the person with `--open` at both checkpoints and at the end.
+4. Tell the user in two or three lines what the phase found, then move on.
 
 ## Checkpoints
 

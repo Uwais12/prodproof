@@ -23,7 +23,7 @@ Needs Node 20+. No install step.
 
 ## 2. Follow the skill files as your instructions
 
-- Quick check: read `~/.prodproof-tool/skills/quick/SKILL.md` and do what it says.
+- Quick check: run `node ~/.prodproof-tool/scripts/quick.mjs --open` first (it does the mechanical checks and opens the results page), then read `~/.prodproof-tool/skills/quick/SKILL.md` and do the rest of what it says.
 - Full run: read `~/.prodproof-tool/skills/run/SKILL.md`, then each phase's `skills/<phase>/SKILL.md` as you reach it.
 - Wherever a skill says `${CLAUDE_PLUGIN_ROOT}`, use `~/.prodproof-tool`.
 - Where a skill names the `auditor`, `verifier` or `reviewer` agent, read `~/.prodproof-tool/agents/<name>.md` and either start a subagent with those instructions or do that role yourself in a separate pass. Never verify your own finding or review your own fix in the same pass.
@@ -37,7 +37,11 @@ In the clone route nothing blocks you mechanically, so:
 - Before saying a phase is finished: `node ~/.prodproof-tool/scripts/contract.mjs check <phase>` must exit 0. Then `contract.mjs done <phase>`.
 - At the start of every session: `node ~/.prodproof-tool/scripts/contract.mjs status` to see where the run stands.
 
-## 4. Rules that always apply
+## 4. Always show the person the results
+
+When the quick check or any phase ends, run `node ~/.prodproof-tool/scripts/report.mjs --open`. It writes `.prodproof/report.html` and opens it in their browser: every problem, every fix, everything that passed, and what was not checked. Tell them the file path too.
+
+## 5. Rules that always apply
 
 1. Run `node ~/.prodproof-tool/scripts/verify-keys.mjs --live --write` first. Stop on any BLOCK.
 2. Local or preview copy only. Never production, never live payment keys, never push to the default branch.

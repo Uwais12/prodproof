@@ -38,7 +38,7 @@ test("scan-bundle: finds secrets in the bundle and secret-named public vars, nev
 });
 
 test("every script answers --help", () => {
-  for (const s of ["detect-stack", "verify-keys", "contract", "findings", "probe-rls", "probe-webhook", "probe-headers", "scan-bundle"]) {
+  for (const s of ["detect-stack", "verify-keys", "contract", "findings", "probe-rls", "probe-webhook", "probe-headers", "scan-bundle", "quick", "report"]) {
     const r = run(`${s}.mjs`, ["--help"]); assert.equal(r.code, 0, s); assert.match(r.out, /Usage:/);
   }
 });

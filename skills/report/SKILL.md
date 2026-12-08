@@ -52,7 +52,13 @@ Read `audit-coverage.json`, `test-results.json`, `use-cases.json`, `state-machin
    ```
    Confirm the current branch is not the default branch before pushing. If there is no remote or no `gh`, stop after the commit and tell the user how to push. Pushing and opening a PR are outward-facing: if the user has not already asked for a PR in this run, ask first.
 
-8. **Tell the user**, in a few lines: the verdict, the top three things to do next, the PR link, and where the receipt is.
+8. **Open the results page.**
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs" --open
+   ```
+   It writes `.prodproof/report.html` (verdict, every problem, every fix with proof, everything that passed, anything not checked) and opens it in the person's browser. Give them the path too.
+
+9. **Tell the user**, in a few lines: the verdict, the top three things to do next, the PR link, and where the receipt is.
 
 ## Done when
 

@@ -15,6 +15,12 @@ Run from the app's root. Do not run `contract.mjs begin`; this skill is outside 
 
 ## Steps
 
+0. **Run the mechanical checks in one command and keep its results.**
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/quick.mjs" [--url <local or preview URL if the app is running>]
+   ```
+   It runs steps 1-3 and 6 below (and 4 when you pass `--url`), reads the Supabase migrations for tables without row-level security, and writes `.prodproof/quick.json`, `stack.json`, `keys.json` and `.prodproof/report.html`. Use its output for those steps instead of re-running each script; do the remaining steps yourself.
+
 Run the mechanical checks first (1-6 are independent; run them in parallel where you can).
 
 1. **Stack.**
@@ -57,7 +63,17 @@ Run the mechanical checks first (1-6 are independent; run them in parallel where
    9. Redirects that use a `next` / `redirect` / `returnTo` parameter without validation.
    10. Cron routes and admin routes: secret or role check that fails closed.
 
-8. **Write `.prodproof/quick-report.md` and print the same table.**
+8. **Record what the static reads found, then show the person the results page.** For each problem from step 7 (and step 5), add it so it appears in the report:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/findings.mjs" add --surface <auth|database|payments|deploy|platform|seo> --severity <critical|important|minor> --title "…" --location "file:line" --scenario "…" --fix "…"
+   ```
+   (They are recorded as candidates: suspected, not yet reproduced. The quick check does not reproduce anything.) Then:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs" --open
+   ```
+   This opens `.prodproof/report.html` in the person's browser: every problem, everything to check, everything that passed, and what was not checked. Tell them the path as well, in case it did not open.
+
+9. **Write `.prodproof/quick-report.md` and print the same table.**
    ```markdown
    # Quick triage - <app> - <date>
    Target probed: <url or "static only">
@@ -77,7 +93,7 @@ The table is printed and saved. Finish by stating plainly that static reads are 
 
 ## Rules that matter here
 
-- Write nothing except `.prodproof/quick-report.md`. No test files, no fixes, no `findings.jsonl`, no `--write` flags.
+- Write nothing outside `.prodproof/` (the quick report, the results page and the candidate findings live there). No test files, no fixes, no changes to the app.
 - Never print a secret value; name the key.
 - No write requests to any deployed URL. Probes that write (`probe-rls.mjs --write-probes`, `probe-webhook.mjs`) are local only and are not part of quick.
 - Say "not checked" when you did not check. Do not turn an unread area into "ok".

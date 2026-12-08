@@ -47,6 +47,14 @@ Needs Node 20+. Nothing else.
 
 ![The seven phases](docs/img/phases.svg)
 
+## What you see
+
+Both the quick check and the full run finish by opening a results page in your browser: every problem, everything worth checking, every fix, everything that passed, and anything that was not checked.
+
+<img src="docs/img/report.png" alt="The results page after a quick check on the sample app" width="720">
+
+<sub>Real output: the quick check on the bundled sample app. Try it yourself without Claude: <code>node scripts/quick.mjs --open</code> in your app's folder.</sub>
+
 ## What you get at the end
 
 <table><tr>
@@ -131,6 +139,7 @@ NOT safe to test: 1 blocked. Fix the BLOCK items first.
 Single Node files with `--help` and `--json`.
 
 ```bash
+node scripts/quick.mjs --open                 # every no-setup check, then the results page
 node scripts/detect-stack.mjs                 # what is this app built on?
 node scripts/verify-keys.mjs --live           # are these test keys, and do they work?
 node scripts/scan-bundle.mjs                  # did a secret reach the browser?
