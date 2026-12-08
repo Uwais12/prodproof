@@ -48,7 +48,7 @@ Read `references/market-research.md` first. This part needs web search and page 
 5. Build the gap matrix (needs as rows, alternatives and this app as columns), then write one positioning line, keyword ideas, and a pricing sanity check against the plans in the app map.
 6. Write `.prodproof/market.md` in the layout from the reference. Mark every statement as sourced fact (with URL) or your inference. Never invent numbers, quotes or market sizes.
 
-If no web tools are available in this session, do not write research from memory. First run `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" pause "market research needs web access"`, then tell the user; they can enable web access or supply competitor URLs.
+If no web tools are available in this session, do not write research from memory. Do the SEO audit and fixes (they need no web access), write `seo-report.md`, then skip the market research without asking: `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" skip grow "market research needs web access"`, and say so in the final summary.
 
 ## Done when
 

@@ -7,7 +7,7 @@ description: Takes an existing, AI-built web app (any JavaScript or TypeScript w
 
 ## Goal
 
-Run the seven phases in order inside the user's app, on a branch, against a local or preview copy. Each phase has its own skill and a contract checked by script; you coordinate, delegate and stop at two checkpoints.
+Run the seven phases in order inside the user's app, on a branch, against a local or preview copy. Each phase has its own skill and a contract checked by script; you coordinate and delegate, without stopping to ask.
 
 | # | Phase id | Skill | Produces |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Everything is written under `.prodproof/` at the app root.
    ```
    - A phase is current: continue it; the output lists what its contract still needs.
    - No current phase: start the one shown as `next`.
-   - All phases finished: show `READINESS.md` and ask whether to re-run a phase.
+   - All phases finished: open the report (`report.mjs --open`) and show its summary.
    Never restart from the beginning because context was lost; the files are the memory. Read the artifacts of finished phases instead of redoing them.
 3. Note what the user asked for at the start: scope (all phases or some), and whether to run without stopping.
 
@@ -45,21 +45,26 @@ For each phase in order:
    node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" done <phase>
    ```
    `check` exits 1 and lists what is missing. Do the missing work; do not edit artifacts just to satisfy the check. `done` is refused while the contract is unmet.
-3. Refresh the results page (no browser pop-up mid-run): `node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs"`. It always reflects the run so far; open it for the person with `--open` at both checkpoints and at the end. Each time you open it, also paste the summary it prints into your reply, so the person sees the result in the terminal as well as in the browser.
+3. Refresh the results page (no browser pop-up mid-run): `node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs"`. It always reflects the run so far; open it for the person with `--open` at the end. Each time you open it, also paste the summary it prints into your reply, so the person sees the result in the terminal as well as in the browser.
 4. Tell the user in two or three lines what the phase found, then move on.
 
-## Checkpoints
+## Just run: do not stop to ask
 
-Two by default. Skip them only if the user said to run without stopping.
+The person asked for the audit, so do the audit. **Do not ask questions during the run.** Make the sensible choice, write it down, keep going. They get one summary at the end and at most two questions there (apply any remaining fixes? ship?).
 
-- **After `map`:** show the use-case list (ids and titles by category) and the state machines; ask what is missing or wrong. Update the files with the answer before testing.
-- **Before `fix`:** show the open findings (id, severity, title, proposed fix); ask which to fix, which to accept, which the user will do by hand.
+- Every choice you would have asked about goes in `.prodproof/DECISIONS.md` as one line: what you chose and why. The report links it.
+- Use-case list: write it, do not ask for confirmation. Err on the side of more cases.
+- Findings: fix every `critical` and `important` one. Do not ask which.
+- Something is missing (Docker, a test key, a preview URL, web access): do not ask for it. Do everything that does not need it, mark that part "not checked" with the reason, and carry on. If a whole phase cannot run, skip it:
+  ```bash
+  node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" skip <phase> "<why>"
+  ```
+- A key is unsafe (live payment key, production auth key): never use it and never ask for another. Start the app with that variable blank, skip the checks that need it, and note it. A leaked secret is a finding, not a question.
 
-Run the pause before asking the question; otherwise the stop hook sends the session back to work. The next `contract.mjs check` or `begin` resumes:
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" pause "<what you are waiting for>"
-```
-Also stop and ask - in any mode - when setup reports a blocked key, when the only available target is production, or when a fix needs a product decision.
+Only three things may stop the run before the end:
+1. The only place to test is production. Stop and say so.
+2. A fix would change what the product does (pricing, who can see what by design). Leave that finding open with the options written down, and continue with the rest.
+3. The person told you at the start to check in ("ask me first", "walk me through it"). Then pause after `map` and before `fix`, using `contract.mjs pause "<what you need>"` before the question.
 
 ## Delegation
 
@@ -71,7 +76,7 @@ Also stop and ask - in any mode - when setup reports a blocked key, when the onl
 
 ## If something goes wrong
 
-- A phase cannot meet its contract (no Docker for local Supabase, no Stripe test keys, no web access): say exactly what is missing, `pause`, and offer the choices - supply it, skip the phase, or continue with reduced coverage. A skipped phase is reported as skipped in the receipt and makes the verdict at best `FIX THEN SHIP` if an audit surface was not run.
+- A phase cannot meet its contract (no Docker for local Supabase, no Stripe test keys, no web access): do the part that is possible; if nothing is, `contract.mjs skip <phase> "<what is missing>"` and continue. A skipped phase is reported as skipped in the receipt and makes the verdict at best `FIX THEN SHIP` if an audit surface was not run.
 - The guard hook blocks a command: do not rephrase the command to get around it. If the step is really needed, it goes to `.prodproof/MANUAL.md` for the user.
 - Parts of the stack are listed under `general` in `stack.json` (no dedicated reference file yet): run every phase anyway. The method is the same on any stack; use `skills/audit/references/any-stack.md` for those parts, and say in the receipt which parts had deep checks and which had general ones.
 

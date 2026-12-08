@@ -49,6 +49,10 @@ Needs Node 20+. Nothing else.
 
 ![The seven phases](docs/img/phases.svg)
 
+## It just runs
+
+No questions along the way. It makes the sensible choice, writes it in `.prodproof/DECISIONS.md`, and keeps going. If something is missing (Docker, a test key), it checks what it can and marks the rest "not checked". You get one summary at the end, then two questions: apply the remaining fixes, and ship.
+
 ## What you see
 
 Both the quick check and the full run finish by opening a results page in your browser and printing the same summary in your terminal: every problem, everything worth checking, every fix, everything that passed, and anything that was not checked. The page has a **Copy fix prompt** button, and the agent asks: *"Do you want me to apply the suggested fixes?"* Once everything is fixed and proven it asks whether to ship; it merges to production only if you say yes.

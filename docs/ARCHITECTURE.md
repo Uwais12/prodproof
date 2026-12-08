@@ -40,9 +40,9 @@ Phase ids used everywhere: `setup`, `map`, `test`, `audit`, `fix`, `grow`, `repo
 
 | File | Written by | Format |
 |---|---|---|
-| `state.json` | `contract.mjs` | `{ "version":1, "phase": "<id>"|null, "done": ["setup",…], "paused": "<reason>"|null, "baseSha": "…", "startedAt": "ISO" }` |
+| `state.json` | `contract.mjs` | `{ "version":1, "phase": "<id>"|null, "done": ["setup",…], "paused": "<reason>"|null, "skipped": { "<phase>": "<reason>" }, "baseSha": "…", "startedAt": "ISO" }` |
 | `stack.json` | `detect-stack.mjs` | see below |
-| `target.json` | setup skill | `{ "baseUrl": "http://localhost:3000", "start": "npm run dev", "kind": "local"|"preview", "envFile": ".env.local", "productionHosts": ["acme.com"] }` (the guard refuses writes, tests and probes against `productionHosts`) |
+| `target.json` | setup skill | `{ "baseUrl": "http://localhost:3000", "start": "npm run dev", "kind": "local"|"preview", "envFile": ".env.local", "productionHosts": ["acme.com"], "withheld": ["STRIPE_SECRET_KEY"] }` (`withheld` = unsafe env vars the app is run without) (the guard refuses writes, tests and probes against `productionHosts`) |
 | `keys.json` | `verify-keys.mjs` | report, never contains secret values |
 | `quick.json` | `quick.mjs` | results of the mechanical quick checks |
 | `report.html` | `report.mjs` | the results page shown to the person (git-ignored) |
@@ -99,7 +99,7 @@ Test files carry the id in the test title: `test("D2 user B cannot read user A's
 |---|---|
 | `detect-stack.mjs [--write]` | Detects framework, versions, db, auth, payments, host, package manager, test runners, CI. `deep[]` = parts with a dedicated reference and probe, `general[]` = parts audited with `skills/audit/references/any-stack.md`; `supported` is false only when there is no web framework at all. `--write` saves `.prodproof/stack.json`. |
 | `verify-keys.mjs [--live] [--write] [--env <file>…]` | Finds env files, classifies every known key (Stripe, Supabase, Clerk, MongoDB, NextAuth, Vercel, OpenAI, Resend, Sentry, Upstash) **without printing values**. Blocks: live Stripe/Clerk keys, service-role/secret keys under `NEXT_PUBLIC_*`, secrets tracked by git. `--live` calls each provider read-only to confirm the key works and is test-mode. |
-| `contract.mjs status|begin <phase>|check [phase]|done <phase>|pause "<reason>"|reset` | Phase state + contract checks (table below). `check` exits 1 and lists what is missing. `pause` is for waiting on the person: it lets the session stop mid-phase; the next `check` or `begin` resumes. |
+| `contract.mjs status|begin <phase>|check [phase]|done <phase>|pause "<reason>"|reset` | Phase state + contract checks (table below). `check` exits 1 and lists what is missing. `skip <phase> "<reason>"` records a phase that cannot run here and moves on. `pause` is for waiting on the person: it lets the session stop mid-phase; the next `check` or `begin` resumes. |
 | `findings.mjs add|list|set|summary` | Append/validate/update findings. `add --surface … --severity … --title … --location … --scenario … [--fix …] [--use-case D2] [--class …] [--evidence path]` (or `add --from '<json>'`) always creates a `candidate`; `set <id> --status <s> [--evidence path] [--reason "…"]` refuses invalid transitions; `accepted`/`manual`/`withdrawn` need `--reason`. |
 | `probe-rls.mjs [--url <supabase url>] [--anon <key>] [--tables a,b] [--jwt-b <B's access token> --owner-col user_id --a-id <A's id>] [--write-probes]` | Reads each table with only the anon key (rows back = public), and A's rows while signed in as B. `--write-probes` also tries an empty insert as anon and deletes the row again. An empty table is reported `inconclusive`: seed a foreign row first. Reads keys from env (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) when flags absent; tables default to those found in `supabase/migrations`. Refuses non-local URLs unless `--allow-remote`. |
 | `probe-webhook.mjs --url <local webhook url> [--secret whsec_…]` | Stripe webhook checks: sends harmless events of type `prodproof.probe`: unsigned → must 4xx; wrong signature → must 4xx; with `--secret`: stale timestamp → must 4xx, correctly signed → must 2xx. Duplicate and out-of-order delivery of real events is tested by the agent with `stripe trigger`, asserting database state. Local URLs only unless `--allow-remote`. |
@@ -115,7 +115,7 @@ Test files carry the id in the test title: `test("D2 user B cannot read user A's
 
 | Phase | Done when |
 |---|---|
-| `setup` | `stack.json`, `target.json`, `keys.json` exist; keys report has no `block` items; current git branch is not the default branch |
+| `setup` | `stack.json`, `target.json`, `keys.json` exist; every `block` key is either listed in `target.json` `withheld` or recorded as a finding; current git branch is not the default branch |
 | `map` | `app-map.md` non-empty; `use-cases.json` valid with ≥ 5 cases incl. at least one each of auth/core/security; `state-machines.json` valid |
 | `test` | every use case lists ≥ 1 test file that exists and contains its id; `.prodproof/test-results.json` exists with `{ "command": "...", "exitCode": 0|n, "failing": [ids…] }`; every failing id is referenced by a finding (`useCase`) |
 | `audit` | `findings.jsonl` valid; no `candidate` left; every `open` finding has existing evidence; `.prodproof/audit-coverage.json` lists all applicable surfaces with `tried: [...]` |
@@ -125,6 +125,7 @@ Test files carry the id in the test title: `test("D2 user B cannot read user A's
 
 ## Hard rules for every skill
 
+0. Just run: no questions during the run. Decide, note it in `.prodproof/DECISIONS.md`, continue; skip what cannot run and report it as not checked. Questions come once, at the end.
 1. Evidence over claims — a finding without a reproduction is a `candidate`, not a finding.
 2. Never touch production on your own: local or preview only, Stripe test mode only, never push to the default branch, never `vercel --prod`. The single exception is the ship step at the very end, and only after the person says yes to it in this conversation.
 3. Never print, log or commit secret values. Refer to keys by name.

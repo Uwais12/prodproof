@@ -31,7 +31,9 @@ export function check(dir, phase) {
     need(target && target.baseUrl && target.start, ".prodproof/target.json needs baseUrl and start (how to run the app locally)");
     const keys = readJson(P("keys.json"));
     need(keys, "Run verify-keys.mjs --write (.prodproof/keys.json is missing)");
-    if (keys) need(keys.summary?.block === 0, `verify-keys reports ${keys.summary?.block} blocked key(s): fix them and re-run verify-keys.mjs --write`);
+    // An unsafe key does not stop the run: it must be withheld (never loaded) or, if it leaked, recorded as a finding.
+    const withheld = new Set(target?.withheld || []), filed = findings.map((f) => `${f.title} ${f.location} ${f.scenario}`).join(" ");
+    for (const k of keys?.items || []) if (k.level === "block" && k.name && !k.name.startsWith("(")) need(withheld.has(k.name) || filed.includes(k.name), `${k.name} is unsafe: add it to "withheld" in target.json (run the app with it blank), or record it with findings.mjs add if it is a leaked secret`);
     const branch = git(dir, "rev-parse", "--abbrev-ref", "HEAD");
     need(branch !== null, "Not a git repository: run git init and commit the app first, so every change can be reviewed and undone");
     if (branch !== null) need(branch !== defaultBranch(dir), `You are on the default branch (${branch}): create a working branch, e.g. git switch -c prodproof/review`);
@@ -119,6 +121,7 @@ Usage: contract.mjs <command> [--dir <app>] [--json]
   begin <phase>     start a phase (${PHASES.join(", ")})
   check [phase]     list what the phase still needs; exit 1 if anything is missing
   done <phase>      mark the phase finished (refused while its contract is unmet)
+  skip <phase> "<reason>"  the phase cannot run here: record why and move on (shown as skipped in the report)
   pause "<reason>"  you are waiting on the person: lets the session stop without finishing the phase
   reset             forget phase state (keeps every artifact)
 `);
@@ -140,6 +143,13 @@ Usage: contract.mjs <command> [--dir <app>] [--json]
       finish(args, { phase: p, met: true, next: next || null }, `Phase "${p}" done.${next ? ` Next: ${next}` : " All phases finished."}`);
     } else finish(args, { phase: p, met: missing.length === 0, missing },
       missing.length === 0 ? `Phase "${p}": contract met. Run: contract.mjs done ${p}` : `Phase "${p}" is not finished. Still needed:\n${missing.map((m) => `  - ${m}`).join("\n")}`, missing.length === 0 ? 0 : 1);
+  } else if (cmd === "skip") {
+    const p = mustPhase(arg), why = args._[2];
+    if (!why) fail('Say why: contract.mjs skip <phase> "<reason>"', 2);
+    state.skipped = { ...(state.skipped || {}), [p]: why }; state.done = [...new Set([...state.done, p])]; if (state.phase === p) state.phase = null; state.paused = null;
+    saveState(dir, state);
+    const next = PHASES.find((x) => !state.done.includes(x));
+    finish(args, { phase: p, skipped: why, next: next || null }, `Phase "${p}" skipped: ${why}.${next ? ` Next: ${next}` : ""}`);
   } else if (cmd === "pause") {
     state.paused = arg || "waiting on the person"; saveState(dir, state);
     finish(args, state, `Paused: ${state.paused}`);

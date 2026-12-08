@@ -99,3 +99,15 @@ test("phase flow: begin, done refused until met, pause, status", () => {
   const s = run("contract.mjs", ["status", "--dir", dir, "--json"]).json;
   assert.deepEqual(s.done, ["grow"]); assert.equal(s.phase, null);
 });
+
+test("skip: a phase that cannot run is recorded and the run moves on", () => {
+  const dir = app({});
+  assert.equal(run("contract.mjs", ["skip", "grow", "--dir", dir]).code, 2);
+  const r = run("contract.mjs", ["skip", "grow", "market research needs web access", "--dir", dir, "--json"]);
+  assert.equal(r.code, 0); assert.equal(r.json.next, "setup");
+  const s = run("contract.mjs", ["status", "--dir", dir, "--json"]).json;
+  assert.deepEqual(s.done, ["grow"]); assert.equal(s.skipped.grow, "market research needs web access");
+  process.env.PRODPROOF_NO_OPEN = "1";
+  const html = run("report.mjs", ["--dir", dir, "--json"]).json;
+  assert.equal(html.counts.skip, 1);
+});

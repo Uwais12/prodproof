@@ -59,7 +59,7 @@ Read `.prodproof/stack.json` and `.prodproof/target.json`. If either is missing,
 
 6. **Completeness check.** Re-run the enumeration commands and confirm every route, route handler and server action appears in `app-map.md`, and every user-scoped table has a D use case. Add what is missing.
 
-7. **Checkpoint.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" pause "confirm the use-case list"` first, then show the user the use-case list (id + title, grouped by category) and the state machines, and ask what is missing or wrong. Skip only if the user asked for a run without stops.
+7. **Do not stop to confirm the list.** Print the use-case ids and titles in one compact block so the person can see them scroll past, and continue. Only if they asked at the start to check in: `contract.mjs pause "confirm the use-case list"`, then ask what is missing.
 
 ## Done when
 

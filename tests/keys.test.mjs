@@ -64,7 +64,9 @@ test("CLI: never prints a secret value, exits 1 on a block, writes keys.json", (
   const j = run("verify-keys.mjs", ["--dir", dir, "--json"]).json;
   assert.equal(j.summary.block, 1); assert.ok(!JSON.stringify(j).includes(L));
   const saved = run("contract.mjs", ["check", "setup", "--dir", dir, "--json"]).json;
-  assert.ok(saved.missing.some((m) => /blocked key/.test(m)));
+  assert.ok(saved.missing.some((m) => /STRIPE_SECRET_KEY is unsafe: add it to "withheld"/.test(m)));
+  put(dir, ".prodproof/target.json", { baseUrl: "http://localhost:3000", start: "npm run dev", withheld: ["STRIPE_SECRET_KEY"] });
+  assert.ok(!run("contract.mjs", ["check", "setup", "--dir", dir, "--json"]).json.missing.some((m) => /unsafe/.test(m)));
 });
 
 test("CLI: a secret committed to git is blocked; an unignored env file is a warning", () => {

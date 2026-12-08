@@ -37,11 +37,15 @@ In the clone route nothing blocks you mechanically, so:
 - Before saying a phase is finished: `node ~/.prodproof-tool/scripts/contract.mjs check <phase>` must exit 0. Then `contract.mjs done <phase>`.
 - At the start of every session: `node ~/.prodproof-tool/scripts/contract.mjs status` to see where the run stands.
 
-## 4. Always show the person the results
+## 4. Just run
+
+Do not stop to ask questions during the run. Make the sensible choice, note it in `.prodproof/DECISIONS.md`, and continue. If something is missing (Docker, a test key, web access), do what you can without it and mark the rest "not checked". Never use an unsafe key; start the app with it blank. Stop early only if the one place to test is production.
+
+## 5. Always show the person the results
 
 When the quick check or any phase ends, run `node ~/.prodproof-tool/scripts/report.mjs --open`. It writes `.prodproof/report.html`, opens it in their browser, and prints a summary. Show that summary in your reply (problems first), give the file path, then ask the question on its last line: **"Do you want me to apply the suggested fixes?"** If yes, fix them one at a time (reproduce, failing test, fix, passing test), re-run the report, and when nothing blocking is left ask: **"Ready to ship? I can open the pull request, and merge it to production if you say so."** Merge only on a clear yes.
 
-## 5. Rules that always apply
+## 6. Rules that always apply
 
 1. Run `node ~/.prodproof-tool/scripts/verify-keys.mjs --live --write` first. Stop on any BLOCK.
 2. Local or preview copy only. Never production, never live payment keys, never push to the default branch. The one exception: at the very end, if the verdict is SHIP and the person says yes when you ask, you may merge the pull request.

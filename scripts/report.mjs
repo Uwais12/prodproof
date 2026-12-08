@@ -39,6 +39,8 @@ export function collect(dir) {
     if (!(c.tests || []).length) add({ area: "flows", status: "skip", title: `${c.id} ${c.title}`, detail: "No test written yet." });
     else if (results) add({ area: "flows", status: failing.has(c.id) ? "fail" : "pass", title: `${c.id} ${c.title}`, detail: failing.has(c.id) ? "Test is failing." : "Test passes.", where: c.tests[0] });
   }
+  for (const [ph, why] of Object.entries(state.skipped || {})) add({ area: ph === "grow" ? "seo" : ph === "test" ? "flows" : "platform", status: "skip", title: `The ${ph} phase was skipped`, detail: why });
+  for (const name of readJson(P("target.json"))?.withheld || []) add({ area: "keys", status: "skip", title: `${name} was not used`, detail: "Unsafe to test with, so the app was run without it. Checks that need it were not run." });
   const verdictLine = /Verdict:\**\s*\**(SHIP|FIX THEN SHIP|HOLD)/.exec(readText(P("READINESS.md")));
   const n = (s) => rows.filter((r) => r.status === s).length;
   const counts = { fail: n("fail"), warn: n("warn"), pass: n("pass"), fixed: n("fixed"), skip: n("skip") };

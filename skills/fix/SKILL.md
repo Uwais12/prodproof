@@ -16,7 +16,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" begin fix
 node "${CLAUDE_PLUGIN_ROOT}/scripts/findings.mjs" list --status open
 ```
 
-**Checkpoint.** First run `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" pause "confirm which findings to fix"`, then show the user the open findings (id, severity, title, proposed fix) and ask which to fix, which they accept, and which they will handle themselves. Skip only if the user asked for a run without stops; then fix every `critical` and `important`. The next `contract.mjs check` or `begin` resumes the phase.
+**Do not ask which findings to fix.** Fix every `critical` and `important` finding, most serious first. A fix that would change what the product does (pricing, who is meant to see what) is the one exception: leave that finding open, write the options in its `fix` field and in `.prodproof/DECISIONS.md`, and move on to the next. Only if the person asked at the start to check in: `contract.mjs pause "confirm which findings to fix"`, then ask.
 
 Order: `critical` before `important` before `minor`; within a severity, auth, then payments, then data, then the rest. Work on the branch created in setup.
 
