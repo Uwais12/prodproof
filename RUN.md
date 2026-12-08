@@ -39,12 +39,12 @@ In the clone route nothing blocks you mechanically, so:
 
 ## 4. Always show the person the results
 
-When the quick check or any phase ends, run `node ~/.prodproof-tool/scripts/report.mjs --open`. It writes `.prodproof/report.html` and opens it in their browser: every problem, every fix, everything that passed, and what was not checked. Tell them the file path too.
+When the quick check or any phase ends, run `node ~/.prodproof-tool/scripts/report.mjs --open`. It writes `.prodproof/report.html`, opens it in their browser, and prints a summary. Show that summary in your reply (problems first), give the file path, then ask the question on its last line: **"Do you want me to apply the suggested fixes?"** If yes, fix them one at a time (reproduce, failing test, fix, passing test), re-run the report, and when nothing blocking is left ask: **"Ready to ship? I can open the pull request, and merge it to production if you say so."** Merge only on a clear yes.
 
 ## 5. Rules that always apply
 
 1. Run `node ~/.prodproof-tool/scripts/verify-keys.mjs --live --write` first. Stop on any BLOCK.
-2. Local or preview copy only. Never production, never live payment keys, never push to the default branch.
+2. Local or preview copy only. Never production, never live payment keys, never push to the default branch. The one exception: at the very end, if the verdict is SHIP and the person says yes when you ask, you may merge the pull request.
 3. Never print a secret value.
 4. A problem is only a finding once you have reproduced it and saved the evidence.
 5. Never weaken a test to make it pass.

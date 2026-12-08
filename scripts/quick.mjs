@@ -10,7 +10,7 @@ import { verify } from "./verify-keys.mjs";
 import { scan } from "./scan-bundle.mjs";
 import { tablesFromMigrations } from "./probe-rls.mjs";
 import { probe as headers } from "./probe-headers.mjs";
-import { collect, render, openFile, ensureIgnore } from "./report.mjs";
+import { collect, render, openFile, ensureIgnore, summary, fixPrompt } from "./report.mjs";
 import { readdirSync } from "node:fs";
 
 /** Tables created in supabase/migrations that never get row-level security switched on. */
@@ -24,17 +24,17 @@ export function rlsOnPaper(dir) {
 }
 
 export async function quick(dir, { url, audit = true } = {}) {
-  const checks = [], add = (area, status, name, detail, where) => checks.push({ area, status, name, detail, where });
+  const checks = [], add = (area, status, name, detail, where, fix) => checks.push({ area, status, name, detail, where, fix });
   const stack = detect(dir); writeJson(statePath(dir, "stack.json"), stack);
   const keys = await verify(dir); writeJson(statePath(dir, "keys.json"), keys);
   if (!keys.files.length) add("keys", "skip", "Env files", "No .env files found to check.");
   const bundle = scan(dir);
-  if (bundle.findings.length) for (const f of bundle.findings) add("deploy", "fail", f.kind, `Reachable from the ${f.where}. Remove it and rotate the key.`, f.file);
+  if (bundle.findings.length) for (const f of bundle.findings) add("deploy", "fail", f.kind, `Reachable from the ${f.where}.`, f.file, "Read it only on the server (no public prefix, no client component), then rotate the key: the old one must be treated as leaked.");
   else add("deploy", bundle.built ? "pass" : "warn", "Secrets in the browser bundle", bundle.built ? `None found in ${bundle.filesScanned} bundle files.` : "No build output found, so only the source was scanned. Build the app and re-run for a full scan.");
   const rls = stack.db.includes("supabase") ? rlsOnPaper(dir) : null;
   if (rls) for (const t of rls) {
-    if (!t.rls) add("database", "fail", `Table "${t.table}" has no row-level security`, "Anyone with the public key can read and write it.", "supabase/migrations");
-    else if (t.openPolicy) add("database", "fail", `Table "${t.table}" has a policy open to everyone`, "A policy uses using (true), so row-level security lets every row through.", "supabase/migrations");
+    if (!t.rls) add("database", "fail", `Table "${t.table}" has no row-level security`, "Anyone with the public key can read and write it.", "supabase/migrations", `Add a migration: alter table ${t.table} enable row level security; then policies that compare auth.uid() with the owner column for select, insert, update and delete.`);
+    else if (t.openPolicy) add("database", "fail", `Table "${t.table}" has a policy open to everyone`, "A policy uses using (true), so row-level security lets every row through.", "supabase/migrations", `Replace using (true) with a condition on the owner, e.g. using (auth.uid() = user_id), in a new migration.`);
     else add("database", "pass", `Table "${t.table}" has row-level security`, "Enabled, with no wide-open policy. Read from the migrations, not proven against a running database.");
   }
   if (audit && exists(join(dir, "package-lock.json"))) {
@@ -69,7 +69,6 @@ plus security headers when you pass --url. Changes nothing in your code. Writes 
   const data = collect(args.dir), out = statePath(args.dir, "report.html");
   ensureIgnore(args.dir); writeFileSync(out, render(data));
   const opened = args.open ? openFile(out) : false;
-  const top = data.rows.filter((r) => r.status === "fail").slice(0, 8).map((r) => `  ✕ ${r.title}${r.where ? `  (${r.where})` : ""}`);
-  finish(args, { path: out, verdict: data.verdict, counts: data.counts, notChecked: data.notChecked, opened },
-    [`${data.verdict}: ${data.counts.fail} problems · ${data.counts.warn} to check · ${data.counts.pass} passed`, ...top, `Report: ${out}${opened ? " (opened in your browser)" : ""}`].join("\n"), data.counts.fail ? 1 : 0);
+  finish(args, { path: out, verdict: data.verdict, counts: data.counts, notChecked: data.notChecked, opened, fixPrompt: fixPrompt(data) },
+    summary(data, out) + (opened ? "\n(opened in your browser)" : ""), data.counts.fail ? 1 : 0);
 }

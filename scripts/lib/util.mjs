@@ -17,8 +17,9 @@ export function parseArgs(argv, spec = {}) {
     const eq = a.indexOf("=");
     const key = (eq > 0 ? a.slice(2, eq) : a.slice(2)).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
     if (bool.has(key)) { out[key] = true; continue; }
+    // A flag with no value after it (end of line, or another flag next) is a switch.
+    if (eq < 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith("--"))) { out[key] = true; continue; }
     const val = eq > 0 ? a.slice(eq + 1) : argv[++i];
-    if (val === undefined) fail(`Missing value for ${a}`, 2);
     if (multi.has(key)) (out[key] ||= []).push(val); else out[key] = val;
   }
   out.dir = resolve(out.dir || process.cwd());

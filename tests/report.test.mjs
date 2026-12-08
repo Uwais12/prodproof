@@ -46,11 +46,21 @@ test("report: full-run artifacts become problems, fixes, passes and a verdict; t
   assert.deepEqual(r.json.counts, { fail: 2, warn: 1, pass: 2, fixed: 1, skip: 1 });
   const html = readFileSync(r.json.path, "utf8");
   assert.ok(html.includes("&lt;script&gt;alert(1)") && !html.includes("<script>alert(1)"));
-  for (const s of ["Anyone reads invoices", "Fix: scope the policy", "Fixed, with before and after proof", "Suspected, not yet reproduced", "Not applicable to this app", "Full audit"]) assert.ok(html.includes(s), s);
+  for (const s of ["Anyone reads invoices", "scope the policy", "Copy fix prompt", "Fixed, with before and after proof", "Suspected, not yet reproduced", "Not applicable to this app", "Full audit"]) assert.ok(html.includes(s), s);
 });
 
 test("report: nothing recorded yet still renders", () => {
   const dir = app({}); process.env.PRODPROOF_NO_OPEN = "1";
   const r = run("report.mjs", ["--dir", dir, "--json"]);
   assert.equal(r.json.verdict, "NOTHING CHECKED YET"); assert.ok(existsSync(r.json.path));
+});
+
+test("summary and fix prompt: terminal text lists the problems and asks the next question", () => {
+  const dir = app({}); cpSync(join(ROOT, "fixtures/leaky-saas"), dir, { recursive: true });
+  const out = quick(dir).out;
+  assert.match(out, /prodproof · tallybook · PROBLEMS FOUND/); assert.match(out, /Problems\n\s+1\. /); assert.match(out, /Not checked yet: /);
+  assert.match(out, /Do you want me to apply the suggested fixes\?/); assert.match(out, /Full report: .*report\.html/);
+  const p = run("report.mjs", ["--dir", dir, "--prompt"]).out;
+  assert.match(p, /^Fix these \d+ problems that prodproof found/); assert.match(p, /Suggested fix: Add a migration: alter table clients enable row level security/);
+  assert.match(p, /ask before pushing or deploying/); assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(p));
 });

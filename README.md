@@ -36,6 +36,8 @@ It fetches prodproof and runs it. That works in Claude Code, Codex, Cursor or an
 /plugin install prodproof@prodproof
 ```
 
+Then just say **"prodproof my app"**, or use the commands:
+
 ```
 /prodproof:quick     15-minute check. Changes nothing.
 /prodproof:run       The full run, phase by phase.
@@ -49,7 +51,7 @@ Needs Node 20+. Nothing else.
 
 ## What you see
 
-Both the quick check and the full run finish by opening a results page in your browser: every problem, everything worth checking, every fix, everything that passed, and anything that was not checked.
+Both the quick check and the full run finish by opening a results page in your browser and printing the same summary in your terminal: every problem, everything worth checking, every fix, everything that passed, and anything that was not checked. The page has a **Copy fix prompt** button, and the agent asks: *"Do you want me to apply the suggested fixes?"* Once everything is fixed and proven it asks whether to ship; it merges to production only if you say yes.
 
 <img src="docs/img/report.png" alt="The results page after a quick check on the sample app" width="720">
 
@@ -95,7 +97,7 @@ It probes a local or preview copy. A suspicion only counts once it has been repr
 - **Keys are checked first.** It refuses to start on a live Stripe key, a production Clerk key, a secret under `NEXT_PUBLIC_`, or a secret committed to git. It never prints a key.
 - **Never production.** Probes refuse non-local URLs unless you allow a preview. Name your production domain and it refuses to touch it.
 - **A guard on the shell.** During a run it blocks force-pushes, pushes to `main`, `git reset --hard`, `vercel --prod`, remote database resets, dropping tables and Stripe live mode.
-- **Ends in a pull request.** Nothing reaches `main` without you.
+- **Ends in a pull request.** Nothing reaches `main` or production unless you say yes when it asks.
 
 What the key check looks like on the bundled sample app:
 

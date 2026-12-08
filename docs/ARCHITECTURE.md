@@ -126,7 +126,7 @@ Test files carry the id in the test title: `test("D2 user B cannot read user A's
 ## Hard rules for every skill
 
 1. Evidence over claims — a finding without a reproduction is a `candidate`, not a finding.
-2. Never touch production: local or preview only, Stripe test mode only, never push to the default branch, never `vercel --prod`.
+2. Never touch production on your own: local or preview only, Stripe test mode only, never push to the default branch, never `vercel --prod`. The single exception is the ship step at the very end, and only after the person says yes to it in this conversation.
 3. Never print, log or commit secret values. Refer to keys by name.
 4. Never weaken an assertion to make a test pass. A red test is a test bug (fix the test) or an app bug (file a finding).
 5. The fixer never grades itself: verification of findings and fixes goes to the `verifier` / `reviewer` agents.

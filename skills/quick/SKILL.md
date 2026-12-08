@@ -1,6 +1,6 @@
 ---
 name: quick
-description: 15-minute production-readiness triage of an existing web app (Next.js with Supabase or MongoDB, Clerk / Supabase Auth / NextAuth, Stripe). Detects the stack, checks keys without printing them, scans the client bundle for secrets, probes security headers and Supabase row-level security, runs npm audit and reads the ten riskiest places in the code, then prints a short table. Generates no tests and changes no app code. Use when the user wants a fast health check, asks "is this safe to launch?", or wants to see what a full prodproof run would find before committing to it.
+description: 15-minute production-readiness triage of an existing web app (Next.js with Supabase or MongoDB, Clerk / Supabase Auth / NextAuth, Stripe). Detects the stack, checks keys without printing them, scans the client bundle for secrets, probes security headers and Supabase row-level security, runs npm audit and reads the ten riskiest places in the code, then prints a short table. Generates no tests and changes no app code. Use when the user wants a fast health check, asks "is this safe to launch?", or wants to see what a full prodproof run would find before committing to it. Also use for "quick prodproof check".
 ---
 
 # Quick - 15-minute triage
@@ -71,7 +71,11 @@ Run the mechanical checks first (1-6 are independent; run them in parallel where
    ```bash
    node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs" --open
    ```
-   This opens `.prodproof/report.html` in the person's browser: every problem, everything to check, everything that passed, and what was not checked. Tell them the path as well, in case it did not open.
+   This opens `.prodproof/report.html` in the person's browser (every problem, everything to check, everything that passed, what was not checked; it also has a "Copy fix prompt" button) and prints a summary.
+
+   **Then, in your reply:** show that summary as it is (verdict line, counts, the numbered problems, what was not checked), give the report's path, and end with exactly this question: **"Do you want me to apply the suggested fixes?"** (No `contract.mjs pause` is needed: the quick check has no active phase.)
+
+   **If they say yes:** switch from triage to fixing. Run the `setup` skill (branch, keys, safe target), then for each problem, most serious first: reproduce it and save the evidence (`findings.mjs set <id> --status open --evidence …`), then follow the `fix` skill (failing test, root-cause fix, passing test, reviewer). When done, run `report.mjs --open` again and go to the ship question in the `report` skill.
 
 9. **Write `.prodproof/quick-report.md` and print the same table.**
    ```markdown

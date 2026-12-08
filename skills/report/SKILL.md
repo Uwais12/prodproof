@@ -45,7 +45,7 @@ Read `audit-coverage.json`, `test-results.json`, `use-cases.json`, `state-machin
 
 6. **Commit** `.prodproof/` (except the ignored files), tests, fixes and the workflow on the working branch, in the repo's commit style. Check `git status` first: no env files, no `e2e/.auth/`, no evidence, no `keys.json`.
 
-7. **Open a pull request - never merge it.**
+7. **Open a pull request.** Do not merge it here; merging is step 10 and needs the person's yes.
    ```bash
    git push -u origin "$(git rev-parse --abbrev-ref HEAD)"
    gh pr create --title "Production readiness: <verdict>" --body-file .prodproof/READINESS.md
@@ -58,7 +58,12 @@ Read `audit-coverage.json`, `test-results.json`, `use-cases.json`, `state-machin
    ```
    It writes `.prodproof/report.html` (verdict, every problem, every fix with proof, everything that passed, anything not checked) and opens it in the person's browser. Give them the path too.
 
-9. **Tell the user**, in a few lines: the verdict, the top three things to do next, the PR link, and where the receipt is.
+9. **Show the summary in the terminal and ask what is next.** Put the summary `report.mjs` printed into your reply as it is (verdict, counts, numbered problems, fixes), then the PR link and the report path. Finish the phase first (`contract.mjs check report`, `contract.mjs done report`), so the stop hook does not send you back to work while you wait for the answer. Then one question, depending on where things stand:
+   - Problems still open: **"Do you want me to apply the suggested fixes?"** If yes, go back to the `fix` skill for them, then return here.
+   - Verdict is `SHIP`: **"Ready to ship? I can merge the pull request, which deploys to production, if you say so."**
+   - Verdict is `FIX THEN SHIP` only because of `MANUAL.md` steps: list those steps and say you will ask again once they are done.
+
+10. **Ship, only on a clear yes.** This is the one moment production may be touched, and only when all of these hold: the verdict is `SHIP`; the full suite just passed; the person answered yes to the ship question in this conversation (not earlier, not implied). Then merge the pull request (`gh pr merge --squash`, or the repo's usual way) so the host deploys it; do not run a manual production deploy and do not push to the default branch directly. Watch the deployment finish, open the live URL, check it returns 200, and say so. If anything fails, stop and report; do not retry blindly. If the answer is no or unclear, leave the PR open and say how to merge it later.
 
 ## Done when
 
@@ -72,7 +77,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" done report
 ## Rules that matter here
 
 - The receipt reports what the evidence shows. No "looks good"; every pass names what was tried.
-- Never merge the PR, push to the default branch, or deploy. The user ships.
+- Never merge, push to the default branch, or deploy on your own initiative. Shipping happens only in step 10, after the person says yes.
 - No secret values in the receipt, the PR body or the workflow. Secrets are referenced by name through repository secrets.
 - Do not upgrade a verdict because the remaining work seems small. The rules above decide.
 - Plain status words only in the receipt; no emojis.

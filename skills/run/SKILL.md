@@ -1,6 +1,6 @@
 ---
 name: run
-description: Takes an existing, AI-built web app (any JavaScript or TypeScript web app; deepest on Next.js, Supabase, MongoDB, Clerk, NextAuth, Stripe, Vercel) to production-ready and proves it. Runs seven resumable phases - setup, map, test, audit, fix, grow, report - leaving committed tests, reproduced findings, fixes with before/after evidence and a readiness receipt with a SHIP / FIX THEN SHIP / HOLD verdict in a pull request. Use when the user asks to make an app production-ready, audit it before launch, "is this safe to ship", or to continue an earlier prodproof run.
+description: Takes an existing, AI-built web app (any JavaScript or TypeScript web app; deepest on Next.js, Supabase, MongoDB, Clerk, NextAuth, Stripe, Vercel) to production-ready and proves it. Runs seven resumable phases - setup, map, test, audit, fix, grow, report - leaving committed tests, reproduced findings, fixes with before/after evidence and a readiness receipt with a SHIP / FIX THEN SHIP / HOLD verdict in a pull request. Use when the user asks to make an app production-ready, audit it before launch, "is this safe to ship", or to continue an earlier prodproof run. Also use when the user says "prodproof my app".
 ---
 
 # prodproof - the full run
@@ -45,7 +45,7 @@ For each phase in order:
    node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.mjs" done <phase>
    ```
    `check` exits 1 and lists what is missing. Do the missing work; do not edit artifacts just to satisfy the check. `done` is refused while the contract is unmet.
-3. Refresh the results page (no browser pop-up mid-run): `node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs"`. It always reflects the run so far; open it for the person with `--open` at both checkpoints and at the end.
+3. Refresh the results page (no browser pop-up mid-run): `node "${CLAUDE_PLUGIN_ROOT}/scripts/report.mjs"`. It always reflects the run so far; open it for the person with `--open` at both checkpoints and at the end. Each time you open it, also paste the summary it prints into your reply, so the person sees the result in the terminal as well as in the browser.
 4. Tell the user in two or three lines what the phase found, then move on.
 
 ## Checkpoints
@@ -78,7 +78,7 @@ Also stop and ask - in any mode - when setup reports a blocked key, when the onl
 ## Hard rules for the whole run
 
 1. Evidence over claims. A finding without a reproduction is a candidate; a fix without red and green output is not fixed.
-2. Never touch production: local or preview only, Stripe test mode only, never push to the default branch, never `vercel --prod`.
+2. Never touch production on your own: local or preview only, Stripe test mode only, never push to the default branch, never `vercel --prod`. The single exception is the ship step at the very end, and only after the person says yes to it in this conversation.
 3. Never print, log or commit secret values. Refer to keys by name.
 4. Never weaken an assertion to make a test pass. A red test is a test bug (fix the test) or an app bug (file a finding).
 5. The fixer never grades itself: findings go to the `verifier`, fixes to the `reviewer`.
