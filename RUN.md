@@ -1,0 +1,48 @@
+# Run prodproof on an app (instructions for a coding agent)
+
+You were asked to use `Uwais12/prodproof` on the app in the current folder. Do this.
+
+## 1. Get it
+
+**Claude Code** (best: the safety guard and phase checks are enforced by hooks):
+
+```bash
+claude plugin marketplace add Uwais12/prodproof
+claude plugin install prodproof@prodproof
+```
+
+The plugin loads in the next session. Tell the person to restart Claude Code in the app's folder and type `/prodproof:quick` (15 minutes, changes nothing) or `/prodproof:run` (everything). If you cannot install plugins, or want to start right now, use the clone route below.
+
+**Any agent** (Codex, Cursor, Claude Code without the plugin, others):
+
+```bash
+git clone --depth 1 https://github.com/Uwais12/prodproof ~/.prodproof-tool   # or: git -C ~/.prodproof-tool pull
+```
+
+Needs Node 20+. No install step.
+
+## 2. Follow the skill files as your instructions
+
+- Quick check: read `~/.prodproof-tool/skills/quick/SKILL.md` and do what it says.
+- Full run: read `~/.prodproof-tool/skills/run/SKILL.md`, then each phase's `skills/<phase>/SKILL.md` as you reach it.
+- Wherever a skill says `${CLAUDE_PLUGIN_ROOT}`, use `~/.prodproof-tool`.
+- Where a skill names the `auditor`, `verifier` or `reviewer` agent, read `~/.prodproof-tool/agents/<name>.md` and either start a subagent with those instructions or do that role yourself in a separate pass. Never verify your own finding or review your own fix in the same pass.
+
+## 3. Without hooks, you enforce the rules yourself
+
+In the clone route nothing blocks you mechanically, so:
+
+- Before any shell command that pushes, deploys, deletes, resets or touches a database or payments, ask the guard:
+  `echo '{"cwd":"'"$PWD"'","tool_input":{"command":"<the command>"}}' | node ~/.prodproof-tool/scripts/hooks/guard.mjs` — exit code 2 means do not run it.
+- Before saying a phase is finished: `node ~/.prodproof-tool/scripts/contract.mjs check <phase>` must exit 0. Then `contract.mjs done <phase>`.
+- At the start of every session: `node ~/.prodproof-tool/scripts/contract.mjs status` to see where the run stands.
+
+## 4. Rules that always apply
+
+1. Run `node ~/.prodproof-tool/scripts/verify-keys.mjs --live --write` first. Stop on any BLOCK.
+2. Local or preview copy only. Never production, never live payment keys, never push to the default branch.
+3. Never print a secret value.
+4. A problem is only a finding once you have reproduced it and saved the evidence.
+5. Never weaken a test to make it pass.
+6. Work on a branch; end with a pull request for the person to review.
+7. Anything only the person can do goes in `.prodproof/MANUAL.md` with exact steps.

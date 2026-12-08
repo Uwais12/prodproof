@@ -37,4 +37,4 @@ Run all three before calling a change finished.
 7. Claims need evidence: don't describe the skills as proven until eval results exist.
 
 ## Using prodproof inside someone's app (not this repo)
-Start with `/prodproof:quick`, or `/prodproof:run` for everything. State lives in `.prodproof/`; `node scripts/contract.mjs status` says where a run stands and what the current phase still needs.
+Follow `RUN.md` (works for any agent). With the plugin installed: `/prodproof:quick`, or `/prodproof:run` for everything. State lives in `.prodproof/`; `node scripts/contract.mjs status` says where a run stands and what the current phase still needs.

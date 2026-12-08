@@ -12,28 +12,36 @@ Works on **any JavaScript or TypeScript web app**: Next.js, Remix, SvelteKit, Nu
 | | Deep checks (dedicated probes and playbooks) | General checks (same method, provider-neutral playbook) |
 |---|---|---|
 | Framework | Next.js | Remix, SvelteKit, Nuxt, Astro, Vite, Express, Hono, Fastify |
-| Database | Supabase, MongoDB, Firebase | Postgres, MySQL, SQLite, Convex, DynamoDB and others |
+| Database | Supabase, MongoDB | Firebase (playbook, no probe yet), Postgres, MySQL, SQLite, Convex, DynamoDB |
 | Auth | Clerk, Supabase Auth, NextAuth | Auth0, Better Auth, Firebase Auth, Kinde, WorkOS |
 | Payments | Stripe | Lemon Squeezy, Paddle, Polar, Razorpay, PayPal |
 | Host | Vercel | Netlify, Cloudflare, Railway, Render, Fly |
 
 It tells you at the start which parts of your stack get which. Not a JS/TS app? The key, header and webhook scripts still work on their own.
 
-## Install
+## Use it
+
+**The easy way: tell your coding agent.** Open it in your app's folder and paste:
+
+```
+Use github.com/Uwais12/prodproof on this app. Follow its RUN.md. Start with the quick check.
+```
+
+It fetches prodproof and runs it. That works in Claude Code, Codex, Cursor or any agent that can run commands; [`RUN.md`](RUN.md) is the page it follows.
+
+**Or install it as a Claude Code plugin** (recommended in Claude Code, because the safety guard and phase checks are then enforced automatically):
 
 ```
 /plugin marketplace add Uwais12/prodproof
 /plugin install prodproof@prodproof
 ```
 
-Then, in your app's folder:
-
 ```
 /prodproof:quick     15-minute check. Changes nothing.
 /prodproof:run       The full run, phase by phase.
 ```
 
-Needs Claude Code and Node 20+. Nothing else.
+Needs Node 20+. Nothing else.
 
 ## How it works
 
@@ -137,7 +145,7 @@ node scripts/probe-headers.mjs --url http://localhost:3000
 <summary><b>For coding agents</b></summary>
 
 - Working **on** this repo: read [`AGENTS.md`](AGENTS.md), then [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Checks: `npm test`, `npm run check`, `npm run validate`.
-- Working **with** it in an app: run `/prodproof:quick` or `/prodproof:run`. State lives in `.prodproof/`; `contract.mjs status` says what the current phase still needs, so a new session can pick up where the last one stopped.
+- Working **with** it in an app: follow [`RUN.md`](RUN.md), or run `/prodproof:quick` / `/prodproof:run` if the plugin is installed. State lives in `.prodproof/`; `contract.mjs status` says what the current phase still needs, so a new session can pick up where the last one stopped.
 - Every script has `--json` output and meaningful exit codes (0 clean, 1 problems, 2 usage).
 
 </details>

@@ -1,6 +1,6 @@
 ---
 name: run
-description: Takes an existing, AI-built web app (any JavaScript or TypeScript web app; deepest on Next.js, Supabase, MongoDB, Firebase, Clerk, NextAuth, Stripe, Vercel) to production-ready and proves it. Runs seven resumable phases - setup, map, test, audit, fix, grow, report - leaving committed tests, reproduced findings, fixes with before/after evidence and a readiness receipt with a SHIP / FIX THEN SHIP / HOLD verdict in a pull request. Use when the user asks to make an app production-ready, audit it before launch, "is this safe to ship", or to continue an earlier prodproof run.
+description: Takes an existing, AI-built web app (any JavaScript or TypeScript web app; deepest on Next.js, Supabase, MongoDB, Clerk, NextAuth, Stripe, Vercel) to production-ready and proves it. Runs seven resumable phases - setup, map, test, audit, fix, grow, report - leaving committed tests, reproduced findings, fixes with before/after evidence and a readiness receipt with a SHIP / FIX THEN SHIP / HOLD verdict in a pull request. Use when the user asks to make an app production-ready, audit it before launch, "is this safe to ship", or to continue an earlier prodproof run.
 ---
 
 # prodproof - the full run
