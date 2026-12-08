@@ -1,70 +1,116 @@
-# prodproof
+<h1 align="center">prodproof</h1>
+<p align="center"><b>Prove your app is ready for real users.</b><br>
+A Claude Code plugin that reads your whole app, writes the tests, attacks it the way a stranger would,<br>fixes what breaks, and leaves a readiness report where every line has evidence behind it.</p>
+<p align="center">
+<a href="https://github.com/Uwais12/prodproof/actions/workflows/ci.yml"><img src="https://github.com/Uwais12/prodproof/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+<img src="https://img.shields.io/badge/license-MIT-0b8a5e" alt="MIT">
+<img src="https://img.shields.io/badge/dependencies-0-0b8a5e" alt="zero dependencies">
+</p>
 
-**Ship with proof.** An open-source Claude Code plugin that takes the app you built fast and gets it ready for real users.
-
-It works on your machine. prodproof finds out whether it works for strangers: it reads your whole app, writes and runs the tests, attacks your auth, database and payments the way an outsider would, fixes what breaks, and leaves you a readiness report where every line links to evidence.
-
-Built for the stack most new apps ship on: **Next.js on Vercel, Supabase or MongoDB, Clerk / Supabase Auth / NextAuth, and Stripe.**
-
-> Status: early (v0.1). The scripts, hooks and contracts are tested; the skills have not yet been measured against the eval suite. See [Proof](#proof).
-
-## What you get
-
-| | |
-|---|---|
-| **A map of your app** | Every route, server action, table, webhook and cron, plus a numbered list of use cases and the state machines hiding in your code (subscriptions, sessions, onboarding). |
-| **Tests you keep** | Plain Playwright and unit tests committed to your repo, one per use case, including "user B cannot see user A's data" and every subscription state. No AI needed to re-run them. |
-| **Findings that are real** | Each issue is reproduced before it is reported: the request, the response, the rows that leaked. A second agent tries to disprove every one. |
-| **Fixes with receipts** | For each fix: the failing test before, the passing test after, and an independent review. |
-| **A readiness report** | `READINESS.md` with a verdict (SHIP, FIX THEN SHIP or HOLD), a table per area, and the short list of things only you can do. |
+Built for the stack most new apps ship on: **Next.js on Vercel · Supabase or MongoDB · Clerk, Supabase Auth or NextAuth · Stripe.**
 
 ## Install
-
-In Claude Code:
 
 ```
 /plugin marketplace add Uwais12/prodproof
 /plugin install prodproof@prodproof
 ```
 
-Needs Node 20 or newer. No other dependencies.
-
-## Use
-
-Open Claude Code in your app's folder.
+Then, in your app's folder:
 
 ```
-/prodproof:quick       15-minute check: the blockers, nothing written to your code
-/prodproof:run   the full run, phase by phase
+/prodproof:quick     15-minute check. Changes nothing.
+/prodproof:run       The full run, phase by phase.
 ```
 
-The full run stops twice to ask you: once to confirm the list of use cases, once before it starts fixing. You can also run a single phase:
+Needs Claude Code and Node 20+. Nothing else.
 
-| Command | Phase | Finishes when |
-|---|---|---|
-| `/prodproof:setup` | Detect the stack, verify your keys are test keys, pick a safe target, create a branch | no blocked keys, not on your default branch |
-| `/prodproof:map` | App map, use cases, state machines | every case says what the UI and the database should look like |
-| `/prodproof:test` | Write and run the tests | every use case has a test; every red test is explained |
-| `/prodproof:audit` | Probe auth, database, payments, deploy, platform | every finding has evidence; every area lists what was tried |
-| `/prodproof:fix` | Fix one finding at a time | red and green evidence for each; full suite passes |
-| `/prodproof:grow` | SEO fixes and market research | every claim has a source |
-| `/prodproof:report` | Readiness report, CI workflow, pull request | verdict written |
+## How it works
 
-A phase cannot be marked done until its checklist is met. That is enforced by a script, not by asking nicely.
+![The seven phases](docs/img/phases.svg)
+
+## What you get at the end
+
+<table><tr>
+<td width="46%"><img src="docs/img/readiness.png" alt="Example readiness report"></td>
+<td>
+
+**A readiness report** with a verdict: `SHIP`, `FIX THEN SHIP` or `HOLD`.<br>Full example: [`examples/READINESS.md`](examples/READINESS.md)
+
+**Tests you keep.** Plain Playwright and unit tests in your repo, one per use case. They run in CI with no AI.
+
+**Fixes with receipts.** The failing test before, the passing test after, and an independent review.
+
+**A short list for you.** Anything only you can do, like rotating a key, with exact steps.
+
+<sub>The image is an illustrative example, not a recorded run.</sub>
+
+</td></tr></table>
+
+## Why you can trust a finding
+
+![How a suspicion becomes a proven fix](docs/img/finding.svg)
+
+## What it checks
+
+| Area | It tries to… |
+|---|---|
+| **Auth** | call every route and server action as nobody, and as the wrong user; redirect you off-site; forge a session |
+| **Database** | read and write your tables with only the public key; read user A's rows as user B; find secrets the browser can see |
+| **Payments** | forge, replay and reorder Stripe webhooks; set its own price; walk every subscription state on a test clock |
+| **Deploy** | find live keys, secrets in git, previews pointed at production, crons anyone can call |
+| **Platform** | find missing security headers, vulnerable dependencies, cross-user cache leaks, missing error pages |
+| **SEO** | find missing metadata, sitemap and robots problems, private pages being indexed |
+
+It probes a local or preview copy. A suspicion only counts once it has been reproduced.
 
 ## Safe by default
 
-prodproof is meant to be pointed at an app with real keys nearby, so it is careful:
+- **Keys are checked first.** It refuses to start on a live Stripe key, a production Clerk key, a secret under `NEXT_PUBLIC_`, or a secret committed to git. It never prints a key.
+- **Never production.** Probes refuse non-local URLs unless you allow a preview. Name your production domain and it refuses to touch it.
+- **A guard on the shell.** During a run it blocks force-pushes, pushes to `main`, `git reset --hard`, `vercel --prod`, remote database resets, dropping tables and Stripe live mode.
+- **Ends in a pull request.** Nothing reaches `main` without you.
 
-- **Keys are verified first.** `verify-keys` reads your env files and refuses to start on a live Stripe key, a production Clerk key, a secret under `NEXT_PUBLIC_`, or a secret committed to git. With `--live` it asks each provider whether the key is valid. It never prints a key.
-- **Local or preview only.** Probes refuse non-local URLs unless you pass `--allow-remote`. Tell it your production domain and it refuses to send writes or run tests against it.
-- **A guard on the shell.** During a run, a hook blocks `git push --force`, pushes to `main`, `git reset --hard`, `vercel --prod`, remote database resets, dropping tables, Stripe live mode, and `rm -rf` on your project.
-- **Nothing reaches `main`.** Work happens on a branch and ends in a pull request for you to review.
-- **You stay in charge of the dashboards.** Rotating a key or changing a Vercel setting is written into `MANUAL.md` with exact steps, never done for you.
+What the key check looks like on the bundled sample app:
 
-## The scripts work on their own
+```
+$ node scripts/verify-keys.mjs
+ok     NEXT_PUBLIC_SUPABASE_ANON_KEY          .env.local:4
+       Supabase anon key (public by design; RLS must do the protecting)
+BLOCK  NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY  .env.local:5
+       Supabase service-role key. It is under a public prefix, so it is shipped
+       to every browser. Rename it, rotate it, and use it only on the server.
+ok     STRIPE_SECRET_KEY                      .env.local:6
+       Stripe test-mode secret key  [sk_test_…(38 chars)]
 
-Each one is a single Node file with `--help` and `--json`. No Claude required.
+NOT safe to test: 1 blocked. Fix the BLOCK items first.
+```
+
+## How it is built
+
+![Skills, scripts and hooks](docs/img/architecture.svg)
+
+<details>
+<summary><b>Commands</b></summary>
+
+| Command | Does | Finishes when |
+|---|---|---|
+| `/prodproof:run` | All seven phases, resumable | the report is written |
+| `/prodproof:quick` | 15-minute triage | a short table of blockers |
+| `/prodproof:setup` | Stack, keys, safe target, branch | no blocked keys, not on your default branch |
+| `/prodproof:map` | App map, use cases, state machines | every case says what the UI and database should show |
+| `/prodproof:test` | Writes and runs the tests | every case has a test; every red test is explained |
+| `/prodproof:audit` | Probes each area, verifies each finding | every finding has evidence on disk |
+| `/prodproof:fix` | One finding at a time | red and green proof for each; suite passes |
+| `/prodproof:grow` | SEO fixes, market research | every claim has a source |
+| `/prodproof:report` | Report, CI workflow, pull request | verdict written |
+
+</details>
+
+<details>
+<summary><b>Scripts you can run without Claude</b></summary>
+
+Single Node files with `--help` and `--json`.
 
 ```bash
 node scripts/detect-stack.mjs                 # what is this app built on?
@@ -75,28 +121,25 @@ node scripts/probe-webhook.mjs --url http://localhost:3000/api/stripe/webhook
 node scripts/probe-headers.mjs --url http://localhost:3000
 ```
 
-## Proof
+</details>
 
-- `npm test` runs the test suite for the scripts and hooks.
-- `fixtures/leaky-saas` is a small, deliberately broken app with 14 planted bugs and an answer key (`PLANTED.md`).
-- `evals/` holds cases for `claude plugin eval`, which also runs each case without the plugin so the difference is measurable.
+<details>
+<summary><b>For coding agents</b></summary>
 
-Eval results have not been published yet. Until they are, treat the skills as untested advice and read what they change.
+- Working **on** this repo: read [`AGENTS.md`](AGENTS.md), then [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Checks: `npm test`, `npm run check`, `npm run validate`.
+- Working **with** it in an app: run `/prodproof:quick` or `/prodproof:run`. State lives in `.prodproof/`; `contract.mjs status` says what the current phase still needs, so a new session can pick up where the last one stopped.
+- Every script has `--json` output and meaningful exit codes (0 clean, 1 problems, 2 usage).
 
-## What it is not
+</details>
 
-- Not a penetration test, a compliance audit or legal advice. Legal pages it drafts are drafts.
-- Not for production: it tests a local or preview copy.
-- Not a replacement for reading the pull request it opens.
+## Where it stands
 
-## How it is built
+Version 0.1. The scripts, hooks and phase checklists are tested (`npm test`). The skills have **not** been measured yet: `evals/` has five cases over a sample app with 14 planted bugs ([answer key](fixtures/leaky-saas/PLANTED.md)), and results will be published here when they have been run. Until then, read what it changes.
 
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) is the contract between skills, scripts and hooks. [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) is what it should do and why. [`docs/RESEARCH.md`](docs/RESEARCH.md) is the evidence behind the checks. [`site/index.html`](site/index.html) is the project page (one file, ready for GitHub Pages).
+It is not a penetration test, a compliance audit or legal advice.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Found a way to make it miss a bug? That is the most useful issue you can open.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Found a way to make it miss a bug? That is the most useful issue you can open. Security reports: [`SECURITY.md`](SECURITY.md).
 
-## License
-
-MIT
+MIT · [Project page](site/index.html) · [Architecture](docs/ARCHITECTURE.md) · [Requirements](docs/REQUIREMENTS.md) · [Research](docs/RESEARCH.md)
