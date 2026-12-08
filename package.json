@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\"",
+    "test": "node --test tests/*.test.mjs",
     "check": "for f in scripts/*.mjs scripts/hooks/*.mjs scripts/lib/*.mjs; do node --check \"$f\" || exit 1; done",
     "validate": "claude plugin validate . --strict"
   }
