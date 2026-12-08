@@ -25,7 +25,7 @@ A target that is safe to attack: not production, test-mode keys only, on a worki
    ```bash
    node "${CLAUDE_PLUGIN_ROOT}/scripts/detect-stack.mjs" --write
    ```
-   Read the output. `.prodproof/stack.json` holds `framework`, `router`, `db[]`, `auth[]`, `payments[]`, `host`, `packageManager`, `tests[]`, `lint[]`, `ci`, `crons[]`, `conventions[]`, `supported`, `notes[]`. If `supported` is false, tell the user which parts degrade to generic checks and continue.
+   Read the output. `.prodproof/stack.json` holds `framework`, `router`, `db[]`, `auth[]`, `payments[]`, `host`, `packageManager`, `tests[]`, `lint[]`, `ci`, `crons[]`, `conventions[]`, `supported`, `notes[]`. `deep[]` lists the parts with dedicated checks, `general[]` the parts audited with the general method: tell the user which is which and continue. Only if `supported` is false (no web framework at all) do most phases not apply.
 
 2. **Verify keys - never print a value.**
    ```bash

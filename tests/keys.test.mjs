@@ -35,6 +35,9 @@ test("any secret under a public prefix is blocked; public-by-design keys are not
   assert.equal(classify("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co").level, "warn");
   assert.equal(classify("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321").level, "ok");
   assert.equal(classify("NEXT_PUBLIC_APP_URL", "http://localhost:3000").kind, "config");
+  for (const k of ["VITE_OPENAI_KEY", "PUBLIC_OPENAI_KEY", "NUXT_PUBLIC_OPENAI_KEY", "EXPO_PUBLIC_OPENAI_KEY", "REACT_APP_OPENAI_KEY"]) assert.equal(classify(k, "sk-" + "a".repeat(48)).level, "block", k);
+  assert.equal(classify("VITE_FIREBASE_PRIVATE_KEY", "-----BEGIN PRIVATE KEY-----\\nabc").level, "block");
+  assert.equal(classify("FIREBASE_PRIVATE_KEY", "-----BEGIN PRIVATE KEY-----\\nabc").level, "ok");
 });
 
 test("database URLs: local ok, remote to confirm, production-looking blocked", () => {

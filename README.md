@@ -7,7 +7,17 @@ A Claude Code plugin that reads your whole app, writes the tests, attacks it the
 <img src="https://img.shields.io/badge/dependencies-0-0b8a5e" alt="zero dependencies">
 </p>
 
-Built for the stack most new apps ship on: **Next.js on Vercel · Supabase or MongoDB · Clerk, Supabase Auth or NextAuth · Stripe.**
+Works on **any JavaScript or TypeScript web app**: Next.js, Remix, SvelteKit, Nuxt, Astro, Vite, or a Node API.
+
+| | Deep checks (dedicated probes and playbooks) | General checks (same method, provider-neutral playbook) |
+|---|---|---|
+| Framework | Next.js | Remix, SvelteKit, Nuxt, Astro, Vite, Express, Hono, Fastify |
+| Database | Supabase, MongoDB, Firebase | Postgres, MySQL, SQLite, Convex, DynamoDB and others |
+| Auth | Clerk, Supabase Auth, NextAuth | Auth0, Better Auth, Firebase Auth, Kinde, WorkOS |
+| Payments | Stripe | Lemon Squeezy, Paddle, Polar, Razorpay, PayPal |
+| Host | Vercel | Netlify, Cloudflare, Railway, Render, Fly |
+
+It tells you at the start which parts of your stack get which. Not a JS/TS app? The key, header and webhook scripts still work on their own.
 
 ## Install
 

@@ -1,6 +1,6 @@
 ---
 name: run
-description: Takes an existing, AI-built web app (Next.js on Vercel with Supabase or MongoDB, Clerk / Supabase Auth / NextAuth, Stripe) to production-ready and proves it. Runs seven resumable phases - setup, map, test, audit, fix, grow, report - leaving committed tests, reproduced findings, fixes with before/after evidence and a readiness receipt with a SHIP / FIX THEN SHIP / HOLD verdict in a pull request. Use when the user asks to make an app production-ready, audit it before launch, "is this safe to ship", or to continue an earlier prodproof run.
+description: Takes an existing, AI-built web app (any JavaScript or TypeScript web app; deepest on Next.js, Supabase, MongoDB, Firebase, Clerk, NextAuth, Stripe, Vercel) to production-ready and proves it. Runs seven resumable phases - setup, map, test, audit, fix, grow, report - leaving committed tests, reproduced findings, fixes with before/after evidence and a readiness receipt with a SHIP / FIX THEN SHIP / HOLD verdict in a pull request. Use when the user asks to make an app production-ready, audit it before launch, "is this safe to ship", or to continue an earlier prodproof run.
 ---
 
 # prodproof - the full run
@@ -72,7 +72,7 @@ Also stop and ask - in any mode - when setup reports a blocked key, when the onl
 
 - A phase cannot meet its contract (no Docker for local Supabase, no Stripe test keys, no web access): say exactly what is missing, `pause`, and offer the choices - supply it, skip the phase, or continue with reduced coverage. A skipped phase is reported as skipped in the receipt and makes the verdict at best `FIX THEN SHIP` if an audit surface was not run.
 - The guard hook blocks a command: do not rephrase the command to get around it. If the step is really needed, it goes to `.prodproof/MANUAL.md` for the user.
-- The stack is outside the supported set (`stack.json` `supported` is false): run the generic parts (map, tests, headers, bundle scan, dependency audit) and say which stack-specific probes did not apply.
+- Parts of the stack are listed under `general` in `stack.json` (no dedicated reference file yet): run every phase anyway. The method is the same on any stack; use `skills/audit/references/any-stack.md` for those parts, and say in the receipt which parts had deep checks and which had general ones.
 
 ## Hard rules for the whole run
 

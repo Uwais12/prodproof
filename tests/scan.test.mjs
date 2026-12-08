@@ -52,3 +52,24 @@ test("plugin manifest and hooks file are valid JSON pointing at files that exist
     const p = /scripts\/hooks\/[a-z-]+\.mjs/.exec(x.command)[0]; assert.ok(existsSync(join(ROOT, p)), p);
   }
 });
+
+test("detect-stack: other stacks get the full method, split into deep and general checks", () => {
+  const sk = run("detect-stack.mjs", ["--dir", app({ "package.json": { dependencies: { "@sveltejs/kit": "2.5.0", firebase: "11", "@lemonsqueezy/lemonsqueezy.js": "4" } }, "netlify.toml": "" }), "--json"]).json;
+  assert.equal(sk.framework, "sveltekit"); assert.equal(sk.supported, true);
+  assert.deepEqual(sk.deep, []); assert.deepEqual(sk.general, ["sveltekit", "firebase", "firebase-auth", "lemonsqueezy", "netlify"]);
+  assert.ok(sk.notes.some((n) => /general method/.test(n)));
+  const mix = run("detect-stack.mjs", ["--dir", app({ "package.json": { dependencies: { next: "16", "@supabase/supabase-js": "2", "@auth0/nextjs-auth0": "4", stripe: "19" } }, "wrangler.toml": "" }), "--json"]).json;
+  assert.deepEqual(mix.deep, ["next", "supabase", "stripe"]); assert.deepEqual(mix.general, ["auth0", "cloudflare"]);
+  const api = run("detect-stack.mjs", ["--dir", app({ "package.json": { dependencies: { hono: "4", pg: "8" } } }), "--json"]).json;
+  assert.equal(api.framework, "node-server"); assert.equal(api.supported, true);
+  assert.equal(run("detect-stack.mjs", ["--dir", app({ "package.json": { dependencies: { lodash: "4" } } }), "--json"]).json.supported, false);
+});
+
+test("scan-bundle finds the client build of other frameworks and their public prefixes", () => {
+  const key = "sk_test_" + "Z".repeat(30);
+  const vite = app({ "dist/assets/index.js": `const k="${key}"`, "src/lib/api.ts": "const s = import.meta.env.VITE_STRIPE_SECRET_KEY" });
+  const r = run("scan-bundle.mjs", ["--dir", vite, "--json"]).json;
+  assert.equal(r.built, true); assert.equal(r.findings.length, 2);
+  const nuxt = app({ ".output/public/_nuxt/entry.js": `x="${key}"` });
+  assert.equal(run("scan-bundle.mjs", ["--dir", nuxt, "--json"]).json.findings.length, 1);
+});

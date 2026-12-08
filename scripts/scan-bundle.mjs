@@ -6,9 +6,9 @@ import { parseArgs, help, finish, readText, exists, walk, decodeJwtPayload, shap
 
 const args = parseArgs(process.argv.slice(2));
 help(args, `
-Usage: scan-bundle.mjs [--dir <app>] [--build-dir .next] [--json]
-Scans the client bundle (<build-dir>/static, plus public/) for secret-shaped strings, and the source for
-NEXT_PUBLIC_ variables whose names look secret. Values are never printed. Build the app first for a full scan.
+Usage: scan-bundle.mjs [--dir <app>] [--build-dir <dir>] [--json]
+Scans the client bundle (found automatically for Next, Vite, Remix, Nuxt, SvelteKit and Astro builds, plus public/) for secret-shaped strings, and the source for
+public-prefixed variables (NEXT_PUBLIC_, VITE_, PUBLIC_, NUXT_PUBLIC_, …) whose names look secret. Values are never printed. Build the app first for a full scan.
 `);
 
 const PATTERNS = [
@@ -25,7 +25,9 @@ const PATTERNS = [
   ["Private key", /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/g],
 ];
 const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g;
-const SECRET_NAME = /NEXT_PUBLIC_[A-Z0-9_]*(SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|WEBHOOK)[A-Z0-9_]*/g;
+const SECRET_NAME = /\b(?:NEXT_PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|REACT_APP|GATSBY|VITE|PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|WEBHOOK)[A-Z0-9_]*/g;
+// Where each framework puts what the browser downloads.
+const CLIENT_DIRS = [".next/static", "dist", "build/client", "build", ".output/public", ".svelte-kit/output/client", "out", ".vercel/output/static"];
 
 export function scanText(text) {
   const hits = [];
@@ -34,10 +36,11 @@ export function scanText(text) {
   return hits;
 }
 
-export function scan(dir, buildDir = ".next") {
+export function scan(dir, buildDir) {
   const findings = [], seen = new Set();
   const push = (file, kind, shp, where) => { const k = `${file}|${kind}|${shp}`; if (!seen.has(k)) { seen.add(k); findings.push({ file: relative(dir, file), kind, shape: shp, where }); } };
-  const staticDir = join(dir, buildDir, "static");
+  const candidates = buildDir ? [join(buildDir, "static"), buildDir] : CLIENT_DIRS;
+  const staticDir = join(dir, candidates.find((d) => exists(join(dir, d))) || candidates[0]);
   const built = exists(staticDir);
   let files = 0;
   for (const root of [staticDir, join(dir, "public")]) walk(root, (p) => {
@@ -46,7 +49,7 @@ export function scan(dir, buildDir = ".next") {
     files++;
     for (const h of scanText(readText(p))) push(p, h.kind, h.shape, "client bundle");
   });
-  for (const root of ["app", "src", "pages", "components", "lib"]) walk(join(dir, root), (p) => {
+  for (const root of ["app", "src", "pages", "components", "lib", "routes", "server", "composables", "layouts"]) walk(join(dir, root), (p) => {
     if (!/\.(ts|tsx|js|jsx|mjs)$/.test(p)) return;
     const src = readText(p);
     for (const m of src.matchAll(SECRET_NAME)) push(p, `public env var with a secret-looking name: ${m[0]}`, null, "source");
@@ -56,7 +59,7 @@ export function scan(dir, buildDir = ".next") {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const report = scan(args.dir, args.buildDir || ".next");
+  const report = scan(args.dir, args.buildDir);
   const text = [
     report.built ? `Scanned ${report.filesScanned} bundle files.` : `No build output found: run the app's build first for a full scan. Source-only scan done.`,
     ...report.findings.map((f) => `CRITICAL  ${f.file}\n          ${f.kind}${f.shape ? `  [${f.shape}]` : ""}  (${f.where})`),

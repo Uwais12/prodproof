@@ -25,10 +25,10 @@ Read `stack.json`, `target.json`, `app-map.md`, `use-cases.json` and `references
 
    | Surface | References | Mechanical probes the auditor must run |
    |---|---|---|
-   | `auth` | `nextjs.md` + one of `auth-clerk.md`, `auth-supabase.md`, `auth-nextauth.md` | A-vs-B requests on every user-scoped route and server action; unauthenticated calls; open-redirect payloads |
-   | `database` | `supabase.md` or `mongodb.md` | `probe-rls.mjs` (Supabase); operator-injection and unscoped-query requests (MongoDB) |
-   | `payments` | `stripe.md` | `probe-webhook.mjs`; lifecycle with test clocks and `stripe trigger`; client price tampering |
-   | `deploy` | `vercel.md`, `nextjs.md` | `verify-keys.mjs`, `scan-bundle.mjs`, `probe-headers.mjs` |
+   | `auth` | `nextjs.md` (Next.js) + one of `auth-clerk.md`, `auth-supabase.md`, `auth-nextauth.md`; any other provider or framework: `any-stack.md` | A-vs-B requests on every user-scoped route and server action; unauthenticated calls; open-redirect payloads |
+   | `database` | `supabase.md`, `mongodb.md` or `firebase.md`; anything else: `any-stack.md` | `probe-rls.mjs` (Supabase); operator-injection and unscoped-query requests (MongoDB) |
+   | `payments` | `stripe.md`; other providers: `any-stack.md` (webhook and price rules are the same) | `probe-webhook.mjs`; lifecycle with test clocks and `stripe trigger`; client price tampering |
+   | `deploy` | `vercel.md`, `nextjs.md`; other hosts and frameworks: `any-stack.md` | `verify-keys.mjs`, `scan-bundle.mjs`, `probe-headers.mjs` |
    | `platform` | `platform.md`, `nextjs.md` | `npm audit` (or osv-scanner); cross-user cache diff; error pages |
    | `performance` | `nextjs.md` (performance section) | Lighthouse on key pages; bundle size; N+1 and unindexed queries |
 

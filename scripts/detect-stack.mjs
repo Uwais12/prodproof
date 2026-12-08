@@ -17,7 +17,8 @@ export function detect(dir) {
   const ver = (n) => (deps[n] || "").replace(/^[\^~>=<\s]+/, "") || null;
   const any = (...paths) => paths.find((p) => exists(join(dir, p))) || null;
 
-  const framework = has("next") ? "next" : has("@remix-run/react", "@remix-run/node") ? "remix" : has("nuxt") ? "nuxt" : has("@sveltejs/kit") ? "sveltekit" : has("astro") ? "astro" : has("vite") ? "vite" : null;
+  const framework = has("next") ? "next" : has("@remix-run/react", "@remix-run/node", "@react-router/dev") ? "remix" : has("nuxt") ? "nuxt" : has("@sveltejs/kit") ? "sveltekit" : has("astro") ? "astro" : has("@tanstack/react-start", "@tanstack/start") ? "tanstack-start" : has("expo") ? "expo" : has("react-scripts") ? "create-react-app" : has("vite") ? "vite" : has("hono", "express", "fastify", "@nestjs/core", "koa", "elysia") ? "node-server" : null;
+  const server = has("hono", "express", "fastify", "@nestjs/core", "koa", "elysia");
   const appDir = any("app", "src/app"), pagesDir = any("pages", "src/pages");
   const db = [];
   if (has("@supabase/supabase-js", "@supabase/ssr") || any("supabase/config.toml", "supabase/migrations")) db.push("supabase");
@@ -25,16 +26,31 @@ export function detect(dir) {
   if (has("prisma", "@prisma/client")) db.push("prisma");
   if (has("drizzle-orm")) db.push("drizzle");
   if (has("pg", "postgres", "@neondatabase/serverless", "@vercel/postgres")) db.push("postgres");
+  if (has("firebase", "firebase-admin")) db.push("firebase");
+  if (has("convex")) db.push("convex");
+  if (has("mysql2", "@planetscale/database")) db.push("mysql");
+  if (has("@libsql/client", "better-sqlite3")) db.push("sqlite");
+  if (has("@aws-sdk/client-dynamodb")) db.push("dynamodb");
+  if (has("pocketbase")) db.push("pocketbase");
+  if (has("appwrite", "node-appwrite")) db.push("appwrite");
   const auth = [];
   if (has("@clerk/nextjs", "@clerk/clerk-react")) auth.push("clerk");
   if (has("next-auth", "@auth/core", "@auth/nextjs")) auth.push("nextauth");
   if (has("better-auth")) auth.push("better-auth");
-  if (db.includes("supabase") && !auth.includes("clerk") && !auth.includes("nextauth")) auth.push("supabase-auth");
+  if (has("@auth0/nextjs-auth0", "@auth0/auth0-react", "auth0")) auth.push("auth0");
+  if (has("@kinde-oss/kinde-auth-nextjs")) auth.push("kinde");
+  if (has("@workos-inc/authkit-nextjs", "@workos-inc/node")) auth.push("workos");
+  if (has("lucia")) auth.push("lucia");
+  if (db.includes("supabase") && auth.length === 0) auth.push("supabase-auth");
+  if (has("firebase", "firebase-admin") && auth.length === 0) auth.push("firebase-auth");
   const payments = [];
   if (has("stripe", "@stripe/stripe-js")) payments.push("stripe");
   if (has("@lemonsqueezy/lemonsqueezy.js")) payments.push("lemonsqueezy");
   if (has("@paddle/paddle-node-sdk", "@paddle/paddle-js")) payments.push("paddle");
-  const host = any("vercel.json", ".vercel") || has("@vercel/functions", "@vercel/analytics") ? "vercel" : any("netlify.toml") ? "netlify" : any("fly.toml") ? "fly" : any("Dockerfile") ? "docker" : null;
+  if (has("@polar-sh/sdk", "@polar-sh/nextjs")) payments.push("polar");
+  if (has("razorpay")) payments.push("razorpay");
+  if (has("@paypal/paypal-server-sdk", "@paypal/react-paypal-js")) payments.push("paypal");
+  const host = any("vercel.json", ".vercel") || has("@vercel/functions", "@vercel/analytics") ? "vercel" : any("netlify.toml") ? "netlify" : any("wrangler.toml", "wrangler.jsonc", "wrangler.json") ? "cloudflare" : any("railway.json", "railway.toml") ? "railway" : any("render.yaml") ? "render" : any("firebase.json") ? "firebase-hosting" : any("fly.toml") ? "fly" : any("Dockerfile") ? "docker" : null;
   const packageManager = any("pnpm-lock.yaml") ? "pnpm" : any("yarn.lock") ? "yarn" : any("bun.lockb", "bun.lock") ? "bun" : pkg ? "npm" : null;
   const tests = [];
   if (has("vitest")) tests.push("vitest");
@@ -49,6 +65,7 @@ export function detect(dir) {
   const stack = {
     name: pkg?.name || null,
     framework, frameworkVersion: framework ? ver(framework === "sveltekit" ? "@sveltejs/kit" : framework) : null,
+    server,
     router: framework === "next" ? (appDir ? "app" : pagesDir ? "pages" : null) : null,
     react: ver("react"), typescript: Boolean(has("typescript") || any("tsconfig.json")),
     db, auth, payments, host, packageManager, tests, lint,
@@ -62,12 +79,19 @@ export function detect(dir) {
   };
   const notes = [];
   if (!pkg) notes.push("No package.json here: run from the app's root.");
-  if (pkg && framework !== "next") notes.push("Built for Next.js apps; other frameworks get the generic checks only.");
   if (pkg && db.length === 0) notes.push("No database client found.");
   if (pkg && tests.length === 0) notes.push("No test runner installed yet.");
   if (pkg && !stack.ci) notes.push("No CI workflow.");
   if (readText(join(dir, "AGENTS.md")).includes("node_modules/next/dist/docs")) notes.push("AGENTS.md says to read the bundled Next.js docs before writing Next code: do that.");
-  stack.supported = framework === "next" && (db.includes("supabase") || db.includes("mongodb"));
+  // Every JS/TS web app gets the full method. "deep" lists the parts with a dedicated reference file and probe;
+  // the rest are audited with the any-stack reference.
+  const DEEP = { framework: ["next"], db: ["supabase", "mongodb"], auth: ["clerk", "supabase-auth", "nextauth"], payments: ["stripe"], host: ["vercel"] };
+  const parts = [["framework", framework ? [framework] : []], ["db", db], ["auth", auth], ["payments", payments], ["host", host ? [host] : []]];
+  stack.deep = parts.flatMap(([k, v]) => v.filter((x) => DEEP[k].includes(x)));
+  stack.general = parts.flatMap(([k, v]) => v.filter((x) => !DEEP[k].includes(x)));
+  stack.supported = Boolean(pkg && (framework || server));
+  if (pkg && !stack.supported) notes.push("No web framework found in package.json: only the key, bundle and header checks apply.");
+  if (stack.general.length) notes.push(`Audited with the general method (no dedicated reference yet): ${stack.general.join(", ")}.`);
   stack.notes = notes;
   return stack;
 }
@@ -79,6 +103,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const text = [
     line("framework", stack.framework ? `${stack.framework} ${stack.frameworkVersion || ""}${stack.router ? ` (${stack.router} router)` : ""}` : null),
     line("database", stack.db), line("auth", stack.auth), line("payments", stack.payments), line("host", stack.host),
+    line("deep checks", stack.deep), line("general checks", stack.general),
     line("package manager", stack.packageManager), line("tests", stack.tests), line("lint", stack.lint), line("ci", stack.ci),
     line("crons", stack.crons), line("conventions", stack.conventions), "",
     ...stack.notes.map((n) => `note: ${n}`),

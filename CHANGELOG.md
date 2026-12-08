@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Works on any JS/TS web app: stack detection for more frameworks, databases, auth and payment providers and hosts, reported as deep or general checks.
+- New audit references: `any-stack.md` and `firebase.md`.
+- Key and bundle checks understand `VITE_`, `PUBLIC_`, `NUXT_PUBLIC_`, `EXPO_PUBLIC_`, `REACT_APP_` and other build outputs.
+- README diagrams, example report, `AGENTS.md`.
+
 ## 0.1.0
 
 First version.

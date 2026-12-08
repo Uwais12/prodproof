@@ -21,7 +21,7 @@ const PUBLIC_OK_NAME = /(PUBLISHABLE|ANON|PUBLIC_KEY|SITE_KEY|DSN|MEASUREMENT|PO
 
 /** Returns { provider, kind, mode, secret, level, message } for one env entry. */
 export function classify(key, value) {
-  const pub = key.startsWith("NEXT_PUBLIC_") || key.startsWith("VITE_") || key.startsWith("PUBLIC_");
+  const pub = /^(NEXT_PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|REACT_APP|GATSBY|VITE|PUBLIC)_/.test(key);
   const r = { provider: null, kind: null, mode: null, secret: false, level: "info", message: "" };
   const set = (o) => Object.assign(r, o);
   if (PLACEHOLDER.test(value.trim())) return set({ kind: "placeholder", message: "not set (placeholder)" });
@@ -55,6 +55,7 @@ export function classify(key, value) {
     const local = isLocalHost(host);
     set({ provider: "supabase", kind: "project url", mode: local ? "local" : "remote", level: local ? "ok" : "warn", message: local ? "Local Supabase" : "Hosted Supabase project: confirm this is a test project, not production." });
   }
+  else if (/-----BEGIN (RSA |EC )?PRIVATE KEY-----/.test(value)) set({ provider: /FIREBASE|GOOGLE|GCP/.test(key) ? "firebase" : null, kind: "private key", secret: true, level: "ok", message: "Private key (server only)" });
   else if (/^sk-ant-/.test(value)) set({ provider: "anthropic", kind: "api key", secret: true, level: "ok", message: "Anthropic API key" });
   else if (/^sk-[A-Za-z0-9_-]{20,}$/.test(value)) set({ provider: "openai", kind: "api key", secret: true, level: "ok", message: "OpenAI API key" });
   else if (/^re_[A-Za-z0-9_]{16,}$/.test(value)) set({ provider: "resend", kind: "api key", secret: true, level: "ok", message: "Resend API key" });
@@ -75,7 +76,7 @@ export function classify(key, value) {
     const live = value.startsWith("sk_live_");
     set({ provider: "clerk", kind: "secret key", mode: live ? "live" : "test", secret: true, level: live ? "block" : "ok", message: live ? "PRODUCTION Clerk secret key. Use a development instance key (sk_test_…) while testing." : "Clerk development secret key" });
   }
-  if (pub && r.secret) set({ level: "block", message: `${r.message.replace(/\.$/, "")}. It is under a public prefix (${key.split("_")[0]}_…), so it is shipped to every browser. Rename it, rotate it, and use it only on the server.` });
+  if (pub && r.secret) set({ level: "block", message: `${r.message.replace(/\.$/, "")}. It is under a public prefix (${key.match(/^(NEXT_PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|REACT_APP|GATSBY|VITE|PUBLIC)_/)[0]}…), so it is shipped to every browser. Rename it, rotate it, and use it only on the server.` });
   return r;
 }
 

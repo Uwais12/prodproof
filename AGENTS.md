@@ -7,7 +7,7 @@ prodproof is a Claude Code plugin: skills (the method), zero-dependency Node scr
 
 ## Commands
 ```bash
-npm test            # node --test, no install needed (32 tests)
+npm test            # node --test, no install needed 
 npm run check       # syntax-check every script
 npm run validate    # claude plugin validate . --strict
 node scripts/<name>.mjs --help
