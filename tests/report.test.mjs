@@ -13,7 +13,7 @@ test("quick: finds the sample app's planted problems and writes the results page
   const r = quick(dir, "--json");
   assert.equal(r.code, 1); assert.equal(r.json.verdict, "PROBLEMS FOUND"); assert.ok(r.json.counts.fail >= 4);
   const html = readFileSync(join(dir, ".prodproof/report.html"), "utf8");
-  for (const s of ["PROBLEMS FOUND", "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY", "has no row-level security", "policy open to everyone", "Not checked yet", "Passed"]) assert.ok(html.includes(s), s);
+  for (const s of ["PROBLEMS FOUND", "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY", "has no row-level security", "anyone, signed in or not, can read every row", "Not checked yet", "Passed"]) assert.ok(html.includes(s), s);
   assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(html), "a key value leaked into the report");
   const paper = Object.fromEntries(rlsOnPaper(dir).map((t) => [t.table, t]));
   assert.equal(paper.clients.rls, false); assert.equal(paper.invoices.openPolicy, true); assert.equal(paper.projects.rls && !paper.projects.openPolicy, true);
@@ -63,4 +63,21 @@ test("summary and fix prompt: terminal text lists the problems and asks the next
   const p = run("report.mjs", ["--dir", dir, "--prompt"]).out;
   assert.match(p, /^Fix these \d+ problems that prodproof found/); assert.match(p, /Suggested fix: Add a migration: alter table clients enable row level security/);
   assert.match(p, /ask before pushing or deploying/); assert.ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(p));
+});
+
+test("rlsOnPaper: a signed-in-only read policy is a question, a public or write-all policy is a problem", () => {
+  const dir = app({ "supabase/migrations/1.sql": `
+    create table surahs (id int); alter table surahs enable row level security;
+    create policy "signed-in read" on public.surahs for select to authenticated using (true);
+    create table notes (id int); alter table public.notes enable row level security;
+    create policy "all" on notes for all to authenticated using (true) with check (true);
+    create table posts (id int); alter table posts enable row level security;
+    create policy pub on posts for select using (true);
+    create table mine (id int, user_id uuid); alter table mine enable row level security;
+    create policy own on mine for select to authenticated using ((select auth.uid()) = user_id);` });
+  const t = Object.fromEntries(rlsOnPaper(dir).map((x) => [x.table, x]));
+  assert.equal(t.surahs.openPolicy, false); assert.equal(t.surahs.openPolicies[0].level, "warn");
+  assert.equal(t.notes.openPolicy, true); assert.equal(t.notes.openPolicies[0].cmd, "all");
+  assert.equal(t.posts.openPolicy, true); assert.equal(t.posts.openPolicies[0].signedInOnly, false);
+  assert.equal(t.mine.openPolicies.length, 0);
 });

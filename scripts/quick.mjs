@@ -19,8 +19,16 @@ export function rlsOnPaper(dir) {
   try { for (const f of readdirSync(join(dir, "supabase/migrations")).filter((x) => x.endsWith(".sql")).sort()) sql += readText(join(dir, "supabase/migrations", f)).replace(/--.*$/gm, "") + "\n"; } catch { return null; }
   const tables = tablesFromMigrations(dir);
   const on = (t) => new RegExp(`alter\\s+table\\s+(?:only\\s+)?(?:if\\s+exists\\s+)?(?:"?public"?\\.)?"?${t}"?\\s+enable\\s+row\\s+level\\s+security`, "i").test(sql);
-  const open = (t) => new RegExp(`create\\s+policy[^;]*\\son\\s+(?:"?public"?\\.)?"?${t}"?[^;]*using\\s*\\(\\s*true\\s*\\)`, "i").test(sql);
-  return tables.map((t) => ({ table: t, rls: on(t), openPolicy: open(t) }));
+  // Every policy on the table whose condition is literally true: who it applies to and for which commands.
+  const open = (t) => [...sql.matchAll(new RegExp(`create\\s+policy\\s+("[^"]*"|\\S+)\\s+on\\s+(?:"?public"?\\.)?"?${t}"?\\b([^;]*)`, "gi"))]
+    .filter((m) => /(using|with\s+check)\s*\(\s*true\s*\)/i.test(m[2]))
+    .map((m) => {
+      const cmd = (/\bfor\s+(select|insert|update|delete|all)\b/i.exec(m[2])?.[1] || "all").toLowerCase();
+      const roles = (/\bto\s+([a-z_, ]+?)(?=\s+(using|with)\b|$)/i.exec(m[2])?.[1] || "public").toLowerCase().split(",").map((r) => r.trim());
+      const signedInOnly = roles.every((r) => r === "authenticated" || r === "service_role");
+      return { name: m[1].replace(/"/g, ""), cmd, signedInOnly, level: cmd === "select" && signedInOnly ? "warn" : "fail" };
+    });
+  return tables.map((t) => { const policies = open(t); return { table: t, rls: on(t), openPolicy: policies.some((p) => p.level === "fail"), openPolicies: policies }; });
 }
 
 export async function quick(dir, { url, audit = true } = {}) {
@@ -34,15 +42,23 @@ export async function quick(dir, { url, audit = true } = {}) {
   const rls = stack.db.includes("supabase") ? rlsOnPaper(dir) : null;
   if (rls) for (const t of rls) {
     if (!t.rls) add("database", "fail", `Table "${t.table}" has no row-level security`, "Anyone with the public key can read and write it.", "supabase/migrations", `Add a migration: alter table ${t.table} enable row level security; then policies that compare auth.uid() with the owner column for select, insert, update and delete.`);
-    else if (t.openPolicy) add("database", "fail", `Table "${t.table}" has a policy open to everyone`, "A policy uses using (true), so row-level security lets every row through.", "supabase/migrations", `Replace using (true) with a condition on the owner, e.g. using (auth.uid() = user_id), in a new migration.`);
+    else if (t.openPolicies.length) for (const p of t.openPolicies) {
+      const who = p.signedInOnly ? "every signed-in user" : "anyone, signed in or not,", what = p.cmd === "select" ? "read every row" : p.cmd === "all" ? "read and change every row" : `${p.cmd} any row`;
+      if (p.level === "warn") add("database", "warn", `Table "${t.table}": every signed-in user can read every row`, `Policy "${p.name}" is for select, to authenticated, using (true). That is right for shared reference data and wrong for anything personal: check which this is.`, "supabase/migrations");
+      else add("database", "fail", `Table "${t.table}": ${who} can ${what}`, `Policy "${p.name}" uses a condition that is always true, so row-level security lets everything through.`, "supabase/migrations", `Replace the always-true condition with one on the owner, e.g. using (auth.uid() = user_id), in a new migration. If the table is meant to be public, limit the policy to select.`);
+    }
     else add("database", "pass", `Table "${t.table}" has row-level security`, "Enabled, with no wide-open policy. Read from the migrations, not proven against a running database.");
   }
   if (audit && exists(join(dir, "package-lock.json"))) {
     try {
       let out = "";
       try { out = execFileSync("npm", ["audit", "--json", "--omit=dev"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 45000 }); } catch (e) { out = e.stdout || ""; }
-      const v = JSON.parse(out).metadata?.vulnerabilities;
-      if (v) { const bad = (v.critical || 0) + (v.high || 0); add("platform", bad ? "fail" : v.moderate ? "warn" : "pass", "Dependencies with known vulnerabilities", bad ? `${v.critical || 0} critical and ${v.high || 0} high. Run npm audit for the list.` : v.moderate ? `${v.moderate} moderate, none high or critical.` : "None reported by npm audit."); }
+      const report = JSON.parse(out), v = report.metadata?.vulnerabilities;
+      if (v) {
+        const bad = (v.critical || 0) + (v.high || 0);
+        const names = Object.values(report.vulnerabilities || {}).filter((x) => x.severity === "critical" || x.severity === "high").map((x) => `${x.name} (${x.severity})`).slice(0, 6).join(", ");
+        add("platform", bad ? "fail" : v.moderate ? "warn" : "pass", "Dependencies with known vulnerabilities", bad ? `${v.critical || 0} critical and ${v.high || 0} high in what ships to production: ${names}.` : v.moderate ? `${v.moderate} moderate, none high or critical.` : "None reported by npm audit.", "package-lock.json", bad ? "Run npm audit to see the advisories, then npm audit fix; check the changelog before accepting a major version bump." : "");
+      }
     } catch { add("platform", "skip", "Dependencies with known vulnerabilities", "npm audit could not run here."); }
   }
   if (!stack.tests.length) add("flows", "warn", "No tests", "No test runner is installed, so nothing checks your user flows.");
